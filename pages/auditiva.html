@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador SIELE — Comprensión Auditiva</title>
+<style>
+:root, [data-theme="light"]{
+  --bg:#f6f3ec; --surface:#ffffff; --surface2:#fbf8f2; --text:#2a2620; --muted:#6b6357;
+  --primary:#7c3aed; --primary-ink:#ffffff; --accent:#6d28d9; --accent2:#6d28d9;
+  --border:#e6ddcb; --shadow:0 2px 10px rgba(60,45,25,.08);
+  --ok:#2f7a4f; --warn:#a97a1f; --bad:#b23b3b; --chip:#f0eafd;
+}
+[data-theme="dark"]{
+  --bg:#181510; --surface:#221e18; --surface2:#2a251d; --text:#f1ead9; --muted:#b9ae98;
+  --primary:#c4b5fd; --primary-ink:#1a1220; --accent:#a78bfa; --accent2:#a78bfa;
+  --border:#3b3327; --shadow:0 2px 12px rgba(0,0,0,.5);
+  --ok:#6fd58f; --warn:#e5bc5f; --bad:#e88080; --chip:#2a2233;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif; line-height:1.55; min-height:100vh;}
+button{font-family:inherit; cursor:pointer;}
+h1,h2,h3,h4{margin:0 0 10px; font-weight:700;}
+p{margin:0 0 12px;}
+.hidden{display:none !important;}
+
+.topbar{position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 20px; background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:wrap;}
+.brand{font-size:1.15rem; font-weight:800; display:flex; align-items:center; gap:8px;}
+.brand span{font-weight:400; color:var(--muted); font-size:.85rem;}
+.nav{display:flex; gap:6px; flex-wrap:wrap;}
+.nav button{background:transparent; border:1px solid transparent; color:var(--muted); padding:7px 12px; border-radius:8px; font-size:.88rem; font-weight:600;}
+.nav button:hover{background:var(--chip); color:var(--text);}
+.nav button.active{background:var(--primary); color:var(--primary-ink);}
+.topbar-actions{display:flex; gap:8px;}
+.icon-btn{background:var(--surface2); border:1px solid var(--border); border-radius:8px; width:38px; height:38px; font-size:1rem; display:flex; align-items:center; justify-content:center;}
+.icon-btn:hover{border-color:var(--primary);}
+
+main{max-width:960px; margin:0 auto; padding:22px 16px 70px;}
+.screen{display:none;}
+.screen.active{display:block; animation:fade .25s ease;}
+@keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+.card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; box-shadow:var(--shadow);}
+.card + .card{margin-top:16px;}
+
+.hero{background:linear-gradient(135deg, var(--primary), var(--accent2)); color:#fff; border-radius:16px; padding:34px 26px; text-align:center; margin-bottom:22px;}
+.hero h1{font-size:1.7rem; margin-bottom:6px;}
+.hero p{color:rgba(255,255,255,.92); max-width:640px; margin:0 auto 4px;}
+.cta-row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:18px;}
+.btn{border:none; border-radius:10px; padding:12px 20px; font-weight:700; font-size:.95rem; display:inline-flex; align-items:center; gap:8px; transition:transform .12s ease;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:#fff; color:var(--primary);}
+.btn-outline{background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.6);}
+.btn-solid{background:var(--primary); color:var(--primary-ink);}
+.btn-ghost{background:var(--chip); color:var(--text);}
+.btn-ok{background:var(--ok); color:#fff;}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+
+.stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;}
+.stat-box{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; text-align:center;}
+.stat-box .num{font-size:1.6rem; font-weight:800; color:var(--primary);}
+.stat-box .lbl{font-size:.78rem; color:var(--muted);}
+.disclaimer{font-size:.8rem; color:var(--muted); background:var(--surface2); border:1px dashed var(--border); border-radius:10px; padding:10px 14px; margin-top:10px;}
+
+.task-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px;}
+.task-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:8px; box-shadow:var(--shadow);}
+.level-badge{display:inline-block; padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:800; background:var(--chip); color:var(--accent2); width:max-content;}
+.level-badge.a1{background:#dff0d8; color:#3c763d;}
+.level-badge.a2{background:#d9edf7; color:#31708f;}
+.level-badge.b1{background:#fcf8e3; color:#8a6d3b;}
+.level-badge.b2{background:#fde3d0; color:#a8442e;}
+.level-badge.b2c1{background:#f0dced; color:#7a4ea0;}
+.level-badge.c1{background:#e6d9f2; color:#5b3a8a;}
+[data-theme="dark"] .level-badge.a1{background:#22331f; color:#8fd18a;}
+[data-theme="dark"] .level-badge.a2{background:#1c2c33; color:#8fc7e0;}
+[data-theme="dark"] .level-badge.b1{background:#332c1a; color:#e0c878;}
+[data-theme="dark"] .level-badge.b2{background:#3a251c; color:#e2a07f;}
+[data-theme="dark"] .level-badge.b2c1{background:#332740; color:#d9b8ea;}
+[data-theme="dark"] .level-badge.c1{background:#2c2233; color:#c9a6e6;}
+.task-card h3{font-size:1.05rem; margin-bottom:2px;}
+.task-card p{font-size:.87rem; color:var(--muted); flex:1;}
+
+.exam-header{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 18px; margin-bottom:16px;}
+.exam-title{font-weight:800; font-size:1.05rem;}
+.exam-sub{font-size:.8rem; color:var(--muted); font-weight:500;}
+.back-btn{background:var(--chip); border:none; border-radius:8px; padding:8px 12px; font-weight:700; color:var(--text); font-size:.85rem;}
+.progress-steps{display:flex; gap:6px;}
+.progress-step{width:26px; height:26px; border-radius:50%; background:var(--chip); color:var(--muted); display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:800;}
+.progress-step.current{background:var(--primary); color:var(--primary-ink);}
+.progress-step.done{background:var(--ok); color:#fff;}
+.clock{font-weight:800; font-size:1rem; background:var(--chip); padding:8px 14px; border-radius:10px; color:var(--primary);}
+.clock.low{color:var(--bad);}
+
+.exam-body{display:flex; flex-direction:column; gap:16px;}
+.instruction-box{background:var(--surface2); border-left:4px solid var(--primary); border-radius:10px; padding:14px 16px; font-size:.92rem;}
+.audio-block{background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:10px;}
+.audio-block .meta{font-size:.78rem; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:.03em;}
+.transcript{margin-top:10px; font-size:.92rem; line-height:1.7; white-space:pre-line;}
+.transcript-hidden{margin-top:10px; font-size:.85rem; color:var(--muted); font-style:italic;}
+
+.q-block{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px;}
+.q-block .q-text{font-weight:700; margin:4px 0 10px;}
+.opt-list{display:flex; flex-direction:column; gap:8px;}
+.opt-item{display:flex; align-items:flex-start; gap:8px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:9px 12px; cursor:pointer; font-size:.9rem;}
+.opt-item:hover{border-color:var(--primary);}
+.opt-item input{margin-top:3px;}
+
+.mini-text{background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; font-size:.9rem;}
+.mini-text b{color:var(--primary);}
+.match-select{width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-family:inherit; font-size:.88rem;}
+.form-inline{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+.form-inline input, .form-inline textarea{
+  flex:1; min-width:160px; border:1px solid var(--border); border-radius:8px; padding:9px 12px;
+  background:var(--surface); color:var(--text); font-family:inherit; font-size:.9rem;
+}
+
+.statement-item{display:flex; align-items:flex-start; gap:10px; background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:8px; font-size:.9rem;}
+.statement-item input{margin-top:3px;}
+.statement-item.disabledopt{opacity:.5;}
+
+.control-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+
+.score-hero{display:flex; align-items:center; gap:20px; flex-wrap:wrap; background:linear-gradient(120deg, var(--surface2), var(--surface)); border:1px solid var(--border); border-radius:14px; padding:18px;}
+.score-circle{width:84px; height:84px; border-radius:50%; background:var(--primary); color:var(--primary-ink); display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; flex:none;}
+.score-circle .big{font-size:1.5rem; line-height:1;}
+.score-circle .small{font-size:.62rem;}
+.cefr-pill{display:inline-block; padding:6px 14px; border-radius:20px; font-weight:800; font-size:.95rem; background:var(--chip); color:var(--accent2);}
+
+.review-item{background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:8px; font-size:.88rem;}
+.review-item .rq{font-weight:700; margin-bottom:4px;}
+.review-item .ra{color:var(--muted);}
+.review-item.ok{border-left:4px solid var(--ok);}
+.review-item.bad{border-left:4px solid var(--bad);}
+
+table{width:100%; border-collapse:collapse; font-size:.88rem;}
+th,td{border-bottom:1px solid var(--border); padding:8px 10px; text-align:left;}
+th{color:var(--muted); font-size:.78rem; text-transform:uppercase;}
+.bar-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+.bar-track{flex:1; height:10px; background:var(--chip); border-radius:6px; overflow:hidden;}
+.bar-fill{height:100%; background:var(--primary); border-radius:6px;}
+.empty-state{text-align:center; padding:40px 10px; color:var(--muted);}
+
+footer{text-align:center; color:var(--muted); font-size:.78rem; padding:20px; border-top:1px solid var(--border); margin-top:30px;}
+</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/premium.css">
+  <script src="../js/premium.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">🎧 SIELE Auditiva <span>Simulador de práctica</span></div>
+    <nav class="nav">
+      <button class="active" data-nav="home" onclick="goScreen('home')">Inicio</button>
+      <button data-nav="history" onclick="goScreen('history')">Historial</button>
+      <button data-nav="stats" onclick="goScreen('stats')">Estadísticas</button>
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-btn" onclick="goScreen('voice')" title="Configuración de voz">🎙️</button>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Tema">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-home" class="screen active">
+      <div class="hero">
+        <h1>Prueba 2 — Comprensión Auditiva</h1>
+        <p>Practica las 6 tareas de audio del examen SIELE. Los audios se simulan leyendo el texto en voz alta con la voz de su navegador; la transcripción permanece oculta hasta que pulse "Escuchar".</p>
+        <div class="cta-row">
+          <button class="btn btn-primary" onclick="startFullExam()">🎯 Examen completo (55 min)</button>
+          <button class="btn btn-outline" onclick="goScreen('taskSelect')">📋 Elegir una tarea</button>
+          <button class="btn btn-outline" onclick="startRandomExam()">🎲 Tarea aleatoria</button>
+        </div>
+      </div>
+      <div class="stat-grid" id="homeStats"></div>
+      <div class="card">
+        <h3>¿Cómo funciona?</h3>
+        <p style="font-size:.9rem; color:var(--muted)">Cada tarea reproduce el formato oficial: diálogos, textos breves, monólogos y entrevistas de nivel creciente (A1 a C1). Pulse "Escuchar audio" para que su navegador lea el texto en voz alta (dispone de 2 escuchas, igual que en el examen real); la transcripción se revela al escuchar por primera vez. Al terminar cada tarea verá la corrección inmediata con la respuesta correcta señalada.</p>
+        <div class="disclaimer">⚠️ El audio se genera con la síntesis de voz de su propio navegador (no siempre disponible ni con la misma calidad en todos los dispositivos); si no se reproduce, puede leer igualmente la transcripción revelada. Los textos y preguntas son originales, creados para practicar el mismo formato y nivel del examen oficial.</div>
+      </div>
+    </section>
+
+    <section id="screen-taskSelect" class="screen">
+      <div class="exam-header">
+        <button class="back-btn" onclick="goScreen('home')">← Inicio</button>
+        <div class="exam-title">Elige una tarea para practicar</div>
+        <div></div>
+      </div>
+      <div class="task-grid" id="taskGrid"></div>
+    </section>
+
+    <section id="screen-exam" class="screen">
+      <div class="exam-header">
+        <button class="back-btn" onclick="exitExam()">← Salir</button>
+        <div>
+          <div class="exam-title" id="examTitle">Tarea</div>
+          <div class="exam-sub" id="examSub"></div>
+        </div>
+        <div class="progress-steps" id="progressSteps"></div>
+        <div class="clock hidden" id="clockDisplay">⏱ 00:00</div>
+      </div>
+      <div class="exam-body" id="examBody"></div>
+    </section>
+
+    <section id="screen-correction" class="screen">
+      <div id="correctionBody"></div>
+    </section>
+
+    <section id="screen-fullSummary" class="screen">
+      <div id="summaryBody"></div>
+    </section>
+
+    <section id="screen-history" class="screen">
+      <div class="card"><h3>📈 Historial</h3><div id="historyBody"></div></div>
+    </section>
+
+    <section id="screen-stats" class="screen">
+      <div class="card"><h3>📊 Estadísticas por tarea</h3><div id="statsBody"></div></div>
+    </section>
+    <!-- VOICE SETTINGS -->
+    <section id="screen-voice" class="screen">
+      <div class="exam-header">
+        <button class="back-btn" onclick="goScreen('home')">← Inicio</button>
+        <div class="exam-title">🎙️ Configuración de voz</div>
+        <div></div>
+      </div>
+      <div class="card">
+        <p style="font-size:.9rem; color:var(--muted)">Por defecto, los audios se leen con la voz integrada de su navegador. Si prefiere una voz más natural y con acento español, puede conectar su propia cuenta de <a href="https://elevenlabs.io/app/speech-synthesis/text-to-speech" target="_blank" rel="noopener">ElevenLabs</a> (tiene un plan gratuito limitado). Su clave se guarda únicamente en este navegador y solo se envía a la API de ElevenLabs, nunca a ningún otro servidor.</p>
+        <div class="form-inline">
+          <input type="password" id="elevenKeyInput" placeholder="Pegue aquí su API key de ElevenLabs">
+          <button class="btn btn-solid" onclick="saveElevenKeyAndLoadVoices()">Guardar y cargar voces</button>
+          <button class="btn btn-ghost" onclick="clearElevenKey()">Quitar clave</button>
+        </div>
+        <div id="elevenStatus" class="exam-sub" style="margin-bottom:10px;"></div>
+        <div id="elevenVoiceListWrap" class="hidden">
+          <label for="elevenVoiceSelect" style="font-size:.85rem; color:var(--muted);">Voz (con acento, si está indicado):</label>
+          <select id="elevenVoiceSelect" class="match-select" onchange="onElevenVoiceChange(this)" style="margin:8px 0;"></select>
+          <div class="control-row">
+            <button class="btn btn-ok" onclick="testElevenVoice()">🔊 Probar voz</button>
+          </div>
+        </div>
+        <div class="disclaimer" style="margin-top:14px;">⚠️ Si la llamada a ElevenLabs falla (clave incorrecta, sin conexión, límite mensual agotado), el simulador usará automáticamente la voz del navegador como alternativa.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Simulador de práctica no oficial para la Prueba de Comprensión Auditiva del SIELE. Funciona completamente en su navegador; sus datos se guardan solo en este dispositivo.<br>Developed by EL AHMAR HAITAM</footer>
+</div>
+
+<script>
+'use strict';
+
+/* ======================================================================
+   BANCO DE CONTENIDO
+   ====================================================================== */
+
+const TASK1_POOL = [
+ {id:'t1_0', title:"En la cafetería",
+  text:"MARÍA: Hola, buenos días. Querría un café con leche y un cruasán, por favor.\nCAMARERO: Muy bien. ¿El café lo quiere para tomar aquí o para llevar?\nMARÍA: Para tomar aquí, gracias. Ah, y también querría agua, sin gas.\nCAMARERO: Perfecto. Son cinco euros con veinte céntimos.\nMARÍA: Aquí tiene diez euros.\nCAMARERO: Gracias, aquí tiene su cambio. Su mesa está lista en la terraza.",
+  items:[
+   {q:"María pide un café con leche y...", opts:["un cruasán.","un zumo.","una tostada."], c:0},
+   {q:"María va a tomar el café...", opts:["para llevar.","aquí en la cafetería.","en su casa."], c:1},
+   {q:"Además del café, María pide...", opts:["una botella de vino.","agua sin gas.","un refresco."], c:1},
+   {q:"El total de la cuenta es...", opts:["cinco euros con veinte.","diez euros.","cinco euros."], c:0},
+   {q:"María paga con un billete de...", opts:["cinco euros.","veinte euros.","diez euros."], c:2}
+  ]},
+ {id:'t1_1', title:"Pedido de pizza por teléfono",
+  text:"RECEPCIONISTA: Pizzería Nápoli, buenas noches. ¿En qué puedo ayudarle?\nCLIENTE: Hola, quería pedir una pizza grande de jamón y queso, por favor.\nRECEPCIONISTA: Muy bien. ¿Alguna bebida?\nCLIENTE: Sí, una botella de agua, por favor.\nRECEPCIONISTA: Perfecto. ¿Me puede dar su dirección?\nCLIENTE: Sí, calle Mayor, número quince, segundo piso.\nRECEPCIONISTA: De acuerdo. Su pedido llegará en unos treinta minutos.",
+  items:[
+   {q:"El cliente pide una pizza de...", opts:["jamón y queso.","champiñones.","verduras."], c:0},
+   {q:"El tamaño de la pizza es...", opts:["pequeña.","mediana.","grande."], c:2},
+   {q:"El cliente también pide...", opts:["un refresco.","una botella de agua.","dos bebidas."], c:1},
+   {q:"La dirección del cliente es...", opts:["calle Mayor, número quince.","calle Nueva, número cinco.","calle Mayor, número cincuenta."], c:0},
+   {q:"El pedido tardará en llegar...", opts:["diez minutos.","treinta minutos.","una hora."], c:1}
+  ]}
+];
+
+const TASK2_POOL = [
+ {id:'t2_0', text:"Aviso a los pasajeros del vuelo IB 2340 con destino Barcelona: el embarque comenzará en quince minutos por la puerta doce. Rogamos a los pasajeros que se dirijan a la puerta lo antes posible.",
+  q:"El aviso informa de que el vuelo...", opts:["ya ha salido.","va a embarcar pronto.","se ha cancelado."], c:1},
+ {id:'t2_1', text:"Hola, soy Diego. Te llamo para decirte que al final no voy a poder ir a tu cena de cumpleaños porque tengo que trabajar hasta tarde. Lo siento mucho, espero que lo paséis genial. Te llamaré este fin de semana.",
+  q:"Diego llama para...", opts:["confirmar que va a la cena.","decir que no puede ir a la cena.","invitar a alguien a cenar."], c:1},
+ {id:'t2_2', text:"Buenos días, les habla el conductor. Vamos a hacer una parada de diez minutos en la próxima estación de servicio. Por favor, no se olviden ningún objeto personal en el autobús.",
+  q:"El conductor anuncia...", opts:["el final del viaje.","una parada breve.","un cambio de autobús."], c:1},
+ {id:'t2_3', text:"Recuerda que mañana es el cumpleaños de la abuela. He pensado en comprarle un ramo de flores y una tarta de chocolate, que es la que más le gusta. ¿Puedes pasar tú a comprar la tarta esta tarde?",
+  q:"La persona que habla pide...", opts:["que compren flores para ella.","que alguien compre una tarta.","que organicen una fiesta grande."], c:1},
+ {id:'t2_4', text:"Atención, clientes: en quince minutos cerraremos el centro comercial. Les rogamos que se dirijan a las cajas para finalizar sus compras. Gracias por su visita.",
+  q:"Este mensaje informa de que el centro comercial...", opts:["va a cerrar pronto.","acaba de abrir.","está cerrado hoy."], c:0},
+ {id:'t2_5', text:"Hola, soy Elena, de la clínica dental. Le llamo para recordarle que tiene una cita mañana a las diez de la mañana. Si no puede venir, por favor llámenos para cambiar el día.",
+  q:"Elena llama para...", opts:["recordar una cita médica.","cancelar una cita.","pedir el pago de una factura."], c:0},
+ {id:'t2_6', text:"Buenas tardes. Debido a obras en la vía, el tren con destino Sevilla saldrá con veinte minutos de retraso. Disculpen las molestias.",
+  q:"Según el mensaje, el tren...", opts:["ha sido cancelado.","saldrá más tarde de lo previsto.","ha salido antes de tiempo."], c:1},
+ {id:'t2_7', text:"Hola, cariño, soy mamá. Llegaré a casa un poco más tarde porque tengo que pasar por el supermercado. He dejado la comida preparada en la nevera, solo tienes que calentarla. ¡Hasta luego!",
+  q:"La madre dice que...", opts:["llegará antes de lo normal.","llegará más tarde porque tiene un recado.","no va a volver a casa hoy."], c:1}
+];
+
+const TASK3_POOL = [
+ {id:'t3_0', topic:"Tres personas hablan de un problema que tuvieron con la tecnología.",
+  people:[
+   {name:"Rubén", text:"El otro día se me estropeó el ordenador justo cuando tenía que entregar un trabajo importante. Menos mal que lo había guardado también en una copia en la nube, porque si no, habría perdido todas las horas de trabajo. Desde entonces, siempre hago copias de seguridad de todo."},
+   {name:"Alicia", text:"A mí lo que me pasó fue que se me cayó el móvil al suelo y se rompió la pantalla completamente. Tuve que estar dos semanas sin teléfono mientras lo arreglaban, y la verdad es que al principio fue un poco raro, pero después me di cuenta de que no lo necesitaba tanto como pensaba."},
+   {name:"Teo", text:"Mi problema fue con la conexión a internet de casa. Estuvo fallando durante casi una semana entera y no podía trabajar desde casa con normalidad. Al final tuve que ir a trabajar a una cafetería con wifi todos los días, lo cual fue bastante incómodo."}
+  ],
+  qs:[
+   {q:"¿Quién tuvo un problema con la pantalla de un dispositivo?", c:"Alicia"},
+   {q:"¿Quién perdió el acceso a internet en casa?", c:"Teo"},
+   {q:"¿Quién guarda copias de seguridad desde que tuvo el problema?", c:"Rubén"},
+   {q:"¿Quién tuvo que ir a otro lugar para poder trabajar?", c:"Teo"},
+   {q:"¿Quién descubrió que podía vivir sin su dispositivo más tiempo del que pensaba?", c:"Alicia"},
+   {q:"¿A quién se le estropeó el ordenador antes de entregar un trabajo?", c:"Rubén"}
+  ]},
+ {id:'t3_1', topic:"Tres personas hablan de un cambio de ciudad.",
+  people:[
+   {name:"Lucía", text:"Cuando me mudé de Sevilla a Bilbao por trabajo, lo que más me costó fue el cambio de clima. Estaba acostumbrada al calor y al sol, y allí llovía muchísimo. Al principio lo pasé bastante mal, pero ahora incluso echo de menos la lluvia cuando voy de visita a Sevilla."},
+   {name:"Hugo", text:"Yo me mudé de un pueblo pequeño a Madrid para estudiar en la universidad. Lo que más me sorprendió fue la cantidad de gente y el ritmo de vida tan rápido. Al principio me sentía un poco perdido, pero con el tiempo aprendí a moverme por la ciudad sin problema."},
+   {name:"Noelia", text:"En mi caso, me mudé de España a Alemania por una oportunidad laboral. Lo más difícil fue el idioma, porque aunque había estudiado alemán, no era capaz de entender las conversaciones cotidianas. Después de un año, ya me manejaba bastante bien."}
+  ],
+  qs:[
+   {q:"¿Quién tuvo dificultades principalmente con el idioma?", c:"Noelia"},
+   {q:"¿Quién se mudó por motivos de estudios?", c:"Hugo"},
+   {q:"¿A quién le costó adaptarse al clima de su nueva ciudad?", c:"Lucía"},
+   {q:"¿Quién se mudó a otro país?", c:"Noelia"},
+   {q:"¿Quién ahora echa de menos algo de su ciudad anterior?", c:"Lucía"},
+   {q:"¿Quién se sintió perdido al principio por el ritmo de vida?", c:"Hugo"}
+  ]},
+ {id:'t3_2', topic:"Tres personas hablan de cómo aprendieron a cocinar.",
+  people:[
+   {name:"Marta", text:"Yo aprendí a cocinar de pequeña, viendo a mi abuela en la cocina todos los domingos. Ella nunca usaba recetas escritas, todo lo hacía a ojo, y yo intentaba imitarla. Todavía hoy cocino muchos platos suyos sin necesidad de mirar ninguna receta."},
+   {name:"Iván", text:"En mi caso, aprendí a cocinar solo, cuando me fui a vivir fuera de casa por primera vez. Al principio quemaba casi todo lo que intentaba hacer, pero poco a poco, viendo vídeos en internet, fui mejorando bastante."},
+   {name:"Clara", text:"Yo me apunté a un curso de cocina hace un par de años, porque quería aprender técnicas más profesionales. Fue una experiencia muy útil, aprendí mucho sobre cómo cortar los ingredientes correctamente y cómo combinar sabores."}
+  ],
+  qs:[
+   {q:"¿Quién aprendió a cocinar viendo vídeos por internet?", c:"Iván"},
+   {q:"¿Quién aprendió observando a un familiar?", c:"Marta"},
+   {q:"¿Quién se apuntó a un curso para aprender técnicas profesionales?", c:"Clara"},
+   {q:"¿Quién cocina sin necesidad de recetas escritas?", c:"Marta"},
+   {q:"¿Quién quemaba la comida al principio?", c:"Iván"},
+   {q:"¿Quién aprendió a cortar los ingredientes correctamente en un curso?", c:"Clara"}
+  ]}
+];
+
+const TASK4_POOL = [
+ {id:'t4_0', title:"Entrevista a una escritora",
+  text:"PRESENTADORA: Buenos días y bienvenidos al programa. Hoy tenemos con nosotros a la escritora Carmen Rueda, que acaba de publicar su quinta novela. Carmen, muchas gracias por acompañarnos.\nCARMEN: Gracias a vosotros por la invitación, es un placer estar aquí.\nPRESENTADORA: Cuéntanos, ¿de qué trata tu nueva novela?\nCARMEN: Pues esta vez quería alejarme un poco de lo que había hecho hasta ahora. Es una historia ambientada en un pequeño pueblo de pescadores en los años cincuenta, y habla sobre tres generaciones de mujeres de la misma familia.\nPRESENTADORA: ¿Y de dónde surgió la idea?\nCARMEN: La verdad es que surgió de las historias que me contaba mi abuela cuando era pequeña. Ella creció en un pueblo muy parecido al que describo en el libro.\nPRESENTADORA: ¿Cuánto tiempo te llevó escribirla?\nCARMEN: Bastante más de lo que esperaba. Empecé hace tres años, pero tuve que parar casi un año por motivos personales, así que en total han sido casi cuatro años de trabajo.\nPRESENTADORA: ¿Y ha sido un proceso muy diferente al de tus novelas anteriores?\nCARMEN: Sí, mucho. Con mis primeras novelas escribía de forma mucho más rápida e intuitiva. Con esta, en cambio, hice muchísima investigación histórica antes de empezar a escribir.\nPRESENTADORA: ¿Qué consejo le darías a alguien que quiere empezar a escribir su primera novela?\nCARMEN: Le diría que no tenga miedo de escribir mal al principio. Los primeros borradores casi nunca son buenos, y eso es completamente normal.\nPRESENTADORA: ¿Ya estás pensando en tu próximo proyecto?\nCARMEN: Tengo alguna idea, sí, pero todavía es demasiado pronto para hablar de ella.",
+  items:[
+   {q:"Carmen Rueda ha publicado...", opts:["su primera novela.","su quinta novela.","su décima novela."], c:1},
+   {q:"La nueva novela está ambientada...", opts:["en una gran ciudad actual.","en un pueblo de pescadores en los años cincuenta.","en un pueblo de montaña actual."], c:1},
+   {q:"La idea de la novela surgió de...", opts:["un viaje que hizo Carmen.","las historias que le contaba su abuela.","una noticia de periódico."], c:1},
+   {q:"Carmen tardó en escribir la novela...", opts:["menos de un año.","casi cuatro años.","diez años."], c:1},
+   {q:"Durante el proceso, Carmen tuvo que parar de escribir...", opts:["casi un año, por motivos personales.","dos meses, por falta de ideas.","nunca paró de escribir."], c:0},
+   {q:"En comparación con sus novelas anteriores, esta vez Carmen...", opts:["escribió de forma más rápida e intuitiva.","investigó mucho antes de escribir.","no hizo ninguna investigación."], c:1},
+   {q:"El consejo de Carmen para quien empieza a escribir es...", opts:["no tener miedo de escribir mal al principio.","escribir siempre con un plan muy detallado.","esperar a tener mucha experiencia."], c:0},
+   {q:"Sobre su próximo proyecto, Carmen dice que...", opts:["ya lo ha terminado.","todavía es pronto para hablar de él.","no tiene ninguna idea."], c:1}
+  ]},
+ {id:'t4_1', title:"Entrevista a un chef sobre cocina sostenible",
+  text:"PRESENTADOR: Esta tarde nos acompaña el chef Andrés Solís, conocido por su compromiso con la cocina sostenible. Andrés, bienvenido.\nANDRÉS: Muchas gracias por la invitación.\nPRESENTADOR: ¿Qué significa exactamente cocinar de forma sostenible?\nANDRÉS: Para mí significa, sobre todo, aprovechar al máximo los productos que compramos, reducir el desperdicio de alimentos y trabajar con productores locales siempre que sea posible.\nPRESENTADOR: ¿Cómo empezaste a interesarte por este tipo de cocina?\nANDRÉS: Fue hace unos ocho años, cuando trabajaba en un restaurante donde tirábamos una cantidad enorme de comida cada noche. Aquello me hizo pensar mucho.\nPRESENTADOR: ¿Qué cambios concretos hiciste en tu cocina?\nANDRÉS: Empecé a usar partes de los alimentos que normalmente se tiran, como las hojas de las verduras o los huesos para hacer caldos. También reduje mucho las cartas de los restaurantes.\nPRESENTADOR: ¿Y cómo reaccionaron los clientes a estos cambios?\nANDRÉS: Al principio hubo algo de resistencia, porque la gente estaba acostumbrada a cartas muy largas. Pero con el tiempo, la mayoría entendió el proyecto y ahora es algo que valoran mucho.\nPRESENTADOR: ¿Crees que la cocina sostenible es más cara que la tradicional?\nANDRÉS: En realidad, no tiene por qué serlo. Aprovechar mejor los ingredientes suele reducir costes a largo plazo, aunque al principio requiere más tiempo de planificación.\nPRESENTADOR: ¿Qué le dirías a alguien que quiere empezar a cocinar de forma más sostenible en casa?\nANDRÉS: Le diría que empiece por algo sencillo, como planificar mejor la compra semanal, y que intente aprovechar las sobras en nuevas recetas antes de tirarlas.",
+  items:[
+   {q:"Según Andrés, cocinar de forma sostenible significa sobre todo...", opts:["usar solo productos importados.","reducir el desperdicio y trabajar con productores locales.","cocinar exclusivamente platos vegetarianos."], c:1},
+   {q:"Andrés empezó a interesarse por la cocina sostenible...", opts:["al ver la cantidad de comida que se tiraba en un restaurante.","al leer un libro sobre el tema.","al empezar sus estudios de cocina."], c:0},
+   {q:"Uno de los cambios que hizo Andrés fue...", opts:["aumentar mucho el número de platos de la carta.","usar partes de los alimentos que normalmente se tiran.","dejar de trabajar con productores locales."], c:1},
+   {q:"Los clientes, al principio...", opts:["mostraron algo de resistencia a los cambios.","dejaron de ir al restaurante.","pidieron cartas más largas."], c:0},
+   {q:"Sobre el coste, Andrés opina que la cocina sostenible...", opts:["siempre es más cara.","no tiene por qué ser más cara.","es imposible sin gastar mucho más."], c:1},
+   {q:"Aprovechar mejor los ingredientes, según Andrés...", opts:["suele reducir costes a largo plazo.","no tiene ningún efecto en los costes.","siempre aumenta los costes."], c:0},
+   {q:"El consejo de Andrés para cocinar sostenible en casa es...", opts:["comprar siempre en grandes cantidades.","planificar mejor la compra semanal.","evitar cocinar con sobras."], c:1},
+   {q:"Andrés redujo las cartas de sus restaurantes para...", opts:["ahorrar en decoración.","controlar mejor las cantidades que compran.","atraer a más clientes."], c:1}
+  ]},
+ {id:'t4_2', title:"Entrevista a una deportista sobre superación",
+  text:"PRESENTADORA: Hoy conversamos con la atleta Sara Molina, que hace dos años sufrió una lesión grave y este año ha vuelto a competir a nivel nacional. Sara, gracias por estar aquí.\nSARA: Gracias a vosotros por invitarme.\nPRESENTADORA: ¿Qué pasó exactamente con tu lesión?\nSARA: Fue durante una carrera, me rompí el tobillo de una forma bastante grave y los médicos me dijeron que probablemente no volvería a competir al mismo nivel que antes.\nPRESENTADORA: ¿Cómo te sentiste al escuchar eso?\nSARA: Al principio fue muy duro. Pasé por una etapa de mucha frustración, porque llevaba toda mi vida entrenando para llegar a donde estaba.\nPRESENTADORA: ¿Qué te ayudó a superar ese momento?\nSARA: Sobre todo el apoyo de mi familia y de mi entrenador, que nunca dejó de creer en mí. También empecé a ir a terapia psicológica, lo cual me ayudó muchísimo.\nPRESENTADORA: ¿Cuánto tiempo duró la recuperación?\nSARA: La recuperación física duró unos ocho meses, pero la recuperación mental, sinceramente, todavía sigue en proceso.\nPRESENTADORA: ¿Qué ha cambiado en tu forma de entrenar desde entonces?\nSARA: Ahora escucho mucho más a mi cuerpo. Antes entrenaba pensando que cuanto más duro, mejor, pero ahora entiendo que el descanso es tan importante como el entrenamiento.\nPRESENTADORA: ¿Qué le dirías a otras personas que están pasando por una lesión similar?\nSARA: Les diría que se den tiempo, que no se comparen con su versión anterior demasiado rápido, y que pidan ayuda profesional si la necesitan.",
+  items:[
+   {q:"Sara se lesionó...", opts:["entrenando en el gimnasio.","durante una carrera.","en un accidente de tráfico."], c:1},
+   {q:"Los médicos le dijeron a Sara que...", opts:["se recuperaría en un mes.","probablemente no volvería a competir al mismo nivel.","no podría volver a caminar."], c:1},
+   {q:"Al principio, Sara sintió...", opts:["alivio.","mucha frustración.","indiferencia."], c:1},
+   {q:"Lo que más ayudó a Sara fue...", opts:["entrenar más duro que nunca.","el apoyo de su familia y entrenador.","dejar el deporte durante un tiempo."], c:1},
+   {q:"La recuperación física de Sara duró...", opts:["dos meses.","ocho meses.","tres años."], c:1},
+   {q:"Según Sara, la recuperación mental...", opts:["terminó al mismo tiempo que la física.","todavía sigue en proceso.","no fue necesaria."], c:1},
+   {q:"Ahora, al entrenar, Sara...", opts:["entrena siempre al máximo sin descansar.","escucha más a su cuerpo y valora el descanso.","ha dejado de entrenar por completo."], c:1},
+   {q:"El consejo de Sara para otras personas lesionadas es...", opts:["compararse con otros atletas para motivarse.","darse tiempo y pedir ayuda profesional si es necesario.","evitar la terapia psicológica."], c:1}
+  ]}
+];
+
+const TASK5_POOL = [
+ {id:'t5_0', title:"El minimalismo", levelTag:"B2/C1",
+  text:"Hace unos cinco años decidí empezar a vivir de una forma más minimalista, y la verdad es que ha sido uno de los cambios más importantes de mi vida adulta. Todo empezó cuando me mudé de piso y me di cuenta de la cantidad de cosas que tenía acumuladas sin ningún uso real: ropa que no me ponía desde hacía años, aparatos electrónicos rotos, libros que compré con buena intención pero que jamás llegué a leer.\n\nAl principio, deshacerme de tantas cosas me generaba bastante ansiedad. Había una especie de miedo irracional a necesitar algo justo después de haberlo tirado o regalado. Pero, con el tiempo, ese miedo fue desapareciendo, y en su lugar apareció una sensación de ligereza que no esperaba encontrar.\n\nLo curioso es que este proceso no se quedó solo en lo material. Poco a poco empecé a aplicar la misma lógica a otras áreas de mi vida: dejé relaciones que ya no me aportaban nada positivo, reduje considerablemente el tiempo que pasaba en redes sociales, e incluso empecé a decir que no a compromisos sociales que aceptaba solo por obligación.\n\nPor supuesto, no quiero dar la impresión de que el minimalismo es la solución mágica para todos los problemas. Conozco a gente para quien este estilo de vida sería completamente contraproducente, especialmente para quienes encuentran seguridad emocional en tener ciertos objetos a su alrededor.\n\nLo que sí puedo decir con certeza es que, en mi caso particular, aprender a distinguir entre lo esencial y lo superfluo me ha permitido dedicar mucha más energía a las cosas que de verdad me importan.",
+  items:[
+   {q:"La persona empezó a vivir de forma minimalista hace...", opts:["un año.","cinco años.","diez años."], c:1},
+   {q:"El proceso empezó cuando la persona...", opts:["se mudó de piso.","perdió su trabajo.","tuvo un problema de salud."], c:0},
+   {q:"Al principio, deshacerse de las cosas le generaba...", opts:["alivio inmediato.","ansiedad, por miedo a necesitarlas después.","indiferencia total."], c:1},
+   {q:"El texto sugiere que el minimalismo, en su caso, se extendió...", opts:["solo a los objetos materiales.","también a las relaciones y a los compromisos sociales.","únicamente a la ropa."], c:1},
+   {q:"Según el texto, el minimalismo...", opts:["es la solución perfecta para cualquier persona.","puede no ser adecuado para todo el mundo.","solo funciona en personas jóvenes."], c:1},
+   {q:"La conclusión principal del texto es que el minimalismo le permitió...", opts:["ahorrar mucho dinero.","dedicar más energía a lo que realmente le importa.","mudarse a una casa más grande."], c:1}
+  ]},
+ {id:'t5_1', title:"Aprender idiomas en la edad adulta", levelTag:"B2/C1",
+  text:"Empecé a aprender alemán a los treinta y cinco años, y debo admitir que al principio pensaba que sería prácticamente imposible. Siempre había escuchado eso de que los adultos aprendemos idiomas mucho peor que los niños, y esa idea, sin darme cuenta, me estaba frenando incluso antes de empezar.\n\nSin embargo, con el tiempo descubrí que esa creencia, aunque tiene algo de verdad desde el punto de vista biológico, está bastante exagerada. Es cierto que los niños adquieren la pronunciación de forma más natural, pero los adultos contamos con ventajas que no se suelen mencionar tanto: sabemos organizar mejor nuestro tiempo de estudio y tenemos la disciplina necesaria para mantener una rutina constante.\n\nMi mayor error al principio fue centrarme casi exclusivamente en la gramática, como si estuviera preparando un examen académico. Pasé meses memorizando reglas y conjugaciones sin apenas practicar la conversación real, y el resultado fue que, aunque entendía bastante bien los textos escritos, era completamente incapaz de mantener una conversación fluida.\n\nTodo cambió cuando empecé a practicar con hablantes nativos a través de videollamadas, una vez por semana. Al principio fue frustrante, cometía errores constantemente. Pero, poco a poco, mi cerebro empezó a acostumbrarse a procesar el idioma en tiempo real, algo que ningún libro de gramática podría haberme enseñado.\n\nHoy, después de casi cuatro años, puedo mantener conversaciones complejas en alemán. Si algo he aprendido de este proceso es que la edad influye mucho menos de lo que solemos pensar; lo que realmente marca la diferencia es la constancia y atreverse a practicar aunque el resultado inicial sea imperfecto.",
+  items:[
+   {q:"La persona empezó a aprender alemán a los...", opts:["veinticinco años.","treinta y cinco años.","cuarenta y cinco años."], c:1},
+   {q:"Al principio, la persona practicaba sobre todo...", opts:["la conversación oral.","la gramática y las reglas escritas.","la pronunciación con nativos."], c:1},
+   {q:"Según el texto, la creencia de que los adultos aprenden peor los idiomas es...", opts:["completamente falsa.","cierta en parte, pero bastante exagerada.","totalmente cierta sin matices."], c:1},
+   {q:"Lo que realmente cambió su aprendizaje fue...", opts:["comprar mejores libros de gramática.","practicar conversación con nativos por videollamada.","mudarse a Alemania."], c:1},
+   {q:"El texto sugiere que las ventajas de los adultos al aprender un idioma incluyen...", opts:["mejor pronunciación natural.","mejor organización del estudio y más disciplina.","mayor capacidad de memorización que los niños."], c:1},
+   {q:"La conclusión principal del texto es que, para aprender un idioma, es más importante...", opts:["la edad a la que se empieza.","la constancia y atreverse a practicar aunque no sea perfecto.","tener un profesor nativo desde el primer día."], c:1}
+  ]},
+ {id:'t5_2', title:"El silencio y la sobrecarga de estímulos", levelTag:"B2/C1",
+  text:"Vivimos rodeados de ruido, y no me refiero solo al ruido literal de las ciudades, sino a un ruido mucho más amplio: notificaciones constantes, música de fondo en todas partes, conversaciones que no elegimos escuchar, pantallas encendidas incluso cuando nadie las está mirando realmente.\n\nHace un tiempo empecé a experimentar con lo que yo llamo pequeñas dosis de silencio: apagar completamente el móvil durante una hora al día, caminar sin auriculares, comer sin ninguna pantalla delante. Al principio resultaba extrañamente incómodo, casi como si me faltara algo, aunque no supiera exactamente qué.\n\nCon el paso de las semanas, sin embargo, empecé a notar cambios que no esperaba. Mi capacidad de concentración mejoró notablemente, y empecé a tener ideas y pensamientos que simplemente no aparecían cuando mi mente estaba constantemente ocupada procesando estímulos externos.\n\nLo interesante es que esta sensación de incomodidad inicial ante el silencio no es casualidad. Hay estudios que sugieren que muchas personas prefieren recibir pequeñas descargas eléctricas antes que quedarse a solas con sus propios pensamientos durante unos minutos, lo cual dice bastante sobre lo poco acostumbrados que estamos a la quietud mental.\n\nNo estoy sugiriendo que haya que aislarse por completo ni rechazar la tecnología, que evidentemente tiene enormes beneficios. Simplemente creo que reservar deliberadamente espacios de silencio se ha convertido en algo casi tan necesario como el propio descanso físico.",
+  items:[
+   {q:"La persona empezó a practicar...", opts:["sesiones largas de meditación.","pequeñas dosis de silencio diarias.","ejercicio físico intenso."], c:1},
+   {q:"Al principio, estar sin estímulos le resultaba...", opts:["muy agradable desde el primer momento.","extrañamente incómodo.","completamente indiferente."], c:1},
+   {q:"Según el texto, el cerebro parece necesitar espacios de silencio para...", opts:["descansar completamente sin pensar en nada.","organizar y procesar la información recibida.","generar más ruido interno."], c:1},
+   {q:"El estudio mencionado sobre las descargas eléctricas sugiere que...", opts:["la gente prefiere el dolor físico a estar a solas con sus pensamientos.","las descargas eléctricas mejoran la concentración.","el silencio es peligroso para la salud mental."], c:0},
+   {q:"La persona que habla...", opts:["rechaza completamente el uso de la tecnología.","reconoce los beneficios de la tecnología, pero valora también el silencio.","considera que la tecnología no tiene ningún beneficio."], c:1},
+   {q:"La idea principal del texto es que el silencio deliberado...", opts:["es una moda pasajera sin importancia real.","se ha vuelto casi tan necesario como el descanso físico.","solo es útil para artistas y escritores."], c:1}
+  ]}
+];
+
+const TASK6_POOL = [
+ {id:'t6_0', title:"El futuro del trabajo",
+  text:"El mercado laboral está atravesando una transformación que, según muchos analistas, no tiene precedentes en las últimas décadas. La automatización y la inteligencia artificial están cambiando radicalmente qué tipo de tareas realizan las personas y cuáles quedan en manos de las máquinas.\n\nSin embargo, resulta simplista pensar que esto va a significar simplemente menos trabajo para los humanos. Lo que realmente estamos viendo es una redistribución de las tareas: las funciones más repetitivas y predecibles son las que antes desaparecen, mientras que crecen los puestos que requieren creatividad, pensamiento crítico y habilidades sociales complejas.\n\nOtro aspecto que suele pasarse por alto es el impacto geográfico desigual de estos cambios. Las grandes ciudades, con más acceso a formación especializada, suelen adaptarse con mayor rapidez, mientras que las zonas rurales o con menos recursos educativos corren el riesgo de quedarse atrás si no se implementan políticas específicas de formación continua.\n\nAdemás, cada vez es más evidente que el concepto de carrera profesional para toda la vida está desapareciendo. La mayoría de los expertos coinciden en que las personas que hoy tienen veinte años probablemente cambiarán de sector profesional varias veces a lo largo de su vida laboral.\n\nPor último, conviene destacar que estos cambios no afectan por igual a todos los sectores: mientras que profesiones como la sanidad o la educación seguirán requiriendo un fuerte componente humano difícil de automatizar, otros sectores más administrativos están experimentando ya una transformación mucho más acelerada.",
+  statements:[
+   {t:"La automatización está cambiando radicalmente el mercado laboral.", v:true},
+   {t:"Se espera que desaparezca todo tipo de trabajo humano.", v:false},
+   {t:"Las tareas repetitivas y predecibles son las primeras en desaparecer.", v:true},
+   {t:"Crecen los puestos que requieren creatividad y pensamiento crítico.", v:true},
+   {t:"Todas las regiones se adaptan a los cambios con la misma rapidez.", v:false},
+   {t:"Las zonas rurales pueden quedarse atrás sin políticas específicas de formación.", v:true},
+   {t:"El concepto de carrera profesional para toda la vida está desapareciendo.", v:true},
+   {t:"Los jóvenes de hoy probablemente trabajarán siempre en el mismo sector.", v:false},
+   {t:"La sanidad y la educación son sectores fáciles de automatizar por completo.", v:false},
+   {t:"Algunos sectores administrativos están cambiando de forma más acelerada.", v:true}
+  ]},
+ {id:'t6_1', title:"La memoria y los recuerdos",
+  text:"La memoria humana es mucho menos fiable de lo que solemos creer, y esto tiene implicaciones que van mucho más allá de simplemente olvidar dónde dejamos las llaves. Numerosos estudios de neurociencia han demostrado que cada vez que recordamos algo, en realidad no estamos reproduciendo una grabación fiel del pasado, sino reconstruyendo ese recuerdo, y en ese proceso pueden colarse pequeñas alteraciones.\n\nEsto explica por qué dos personas que vivieron exactamente el mismo suceso pueden recordarlo de formas notablemente distintas, sin que ninguna de las dos esté mintiendo deliberadamente. Cada recuerdo pasa por el filtro de nuestras emociones, creencias y experiencias posteriores.\n\nUno de los fenómenos más estudiados en este campo son los llamados falsos recuerdos, en los que una persona llega a recordar con total convicción un evento que en realidad nunca ocurrió. Esto es especialmente relevante en contextos legales, donde el testimonio de testigos presenciales, considerado durante mucho tiempo como una prueba muy fiable, ha demostrado ser bastante más vulnerable a errores de lo que se pensaba.\n\nPor otro lado, la buena noticia es que entender estos mecanismos nos permite ser más comprensivos con nosotros mismos y con los demás cuando surgen discrepancias sobre recuerdos compartidos. La memoria, por su propia naturaleza, es un proceso activo y en constante reconstrucción, no un archivo estático que se guarda intacto para siempre.",
+  statements:[
+   {t:"La memoria funciona como una grabación fiel del pasado.", v:false},
+   {t:"Cada vez que recordamos algo, reconstruimos ese recuerdo.", v:true},
+   {t:"Dos personas pueden recordar el mismo suceso de forma distinta sin mentir.", v:true},
+   {t:"Las emociones y creencias posteriores pueden modificar los recuerdos.", v:true},
+   {t:"Los falsos recuerdos son un fenómeno muy raro y poco estudiado.", v:false},
+   {t:"El testimonio de testigos presenciales es siempre completamente fiable.", v:false},
+   {t:"Los falsos recuerdos pueden ser recordados con total convicción.", v:true},
+   {t:"Entender estos mecanismos ayuda a ser más comprensivos ante discrepancias.", v:true},
+   {t:"La memoria es un archivo estático que se guarda intacto para siempre.", v:false},
+   {t:"La neurociencia ha estudiado ampliamente estos fenómenos.", v:true}
+  ]},
+ {id:'t6_2', title:"El turismo espacial",
+  text:"Durante décadas, viajar al espacio fue una posibilidad reservada exclusivamente a astronautas profesionales, seleccionados tras procesos extremadamente rigurosos y entrenamientos que duraban años. Sin embargo, en la última década, la aparición de empresas privadas dedicadas a la exploración espacial ha empezado a cambiar radicalmente este panorama.\n\nActualmente, ya es posible, aunque a un precio todavía extremadamente elevado, que personas sin formación como astronautas profesionales puedan realizar vuelos suborbitales de corta duración. Esto ha generado un intenso debate sobre las implicaciones éticas y medioambientales de esta nueva industria.\n\nPor un lado, los defensores del turismo espacial argumentan que esta actividad impulsa avances tecnológicos que, con el tiempo, terminan beneficiando también a otros sectores, de manera similar a como ocurrió históricamente con la aviación comercial, que en sus inicios también era un lujo reservado a muy pocos.\n\nPor otro lado, los críticos señalan el enorme impacto medioambiental de cada lanzamiento. Además, cuestionan que se destinen tantos recursos económicos y tecnológicos a una actividad de ocio para un grupo extremadamente reducido de personas muy adineradas, mientras existen problemas urgentes sin resolver en el planeta.\n\nSea cual sea la postura que se adopte, parece evidente que el turismo espacial, todavía en una fase muy inicial, planteará preguntas cada vez más complejas a medida que la tecnología avance y, posiblemente, los precios se reduzcan.",
+  statements:[
+   {t:"Antes, viajar al espacio era solo para astronautas profesionales.", v:true},
+   {t:"Las empresas privadas no han cambiado nada en la exploración espacial.", v:false},
+   {t:"Ya es posible que personas sin formación astronáutica hagan vuelos suborbitales.", v:true},
+   {t:"El turismo espacial es actualmente muy barato y accesible para todos.", v:false},
+   {t:"Los defensores comparan el turismo espacial con los inicios de la aviación comercial.", v:true},
+   {t:"Los críticos mencionan el impacto medioambiental de los lanzamientos.", v:true},
+   {t:"Todo el mundo está de acuerdo en que el turismo espacial es positivo.", v:false},
+   {t:"Se cuestiona destinar recursos a un ocio para pocas personas adineradas.", v:true},
+   {t:"El texto afirma que los precios nunca bajarán en el futuro.", v:false},
+   {t:"El turismo espacial todavía está en una fase inicial.", v:true}
+  ]}
+];
+
+/* ======================================================================
+   METADATOS DE TAREAS
+   ====================================================================== */
+const TASK_META = {
+ 1:{name:"Tarea 1 · Diálogo breve", level:"a1", desc:"Un diálogo breve y cinco oraciones que hay que completar entre las opciones propuestas.", count:5},
+ 2:{name:"Tarea 2 · Textos breves", level:"a2", desc:"Cinco audios breves independientes, cada uno con una pregunta de selección múltiple.", count:5},
+ 3:{name:"Tarea 3 · Relacionar testimonios", level:"b1", desc:"Tres personas hablan de un mismo tema; relacione cada pregunta con la persona correcta.", count:6},
+ 4:{name:"Tarea 4 · Entrevista extensa", level:"b2", desc:"Una entrevista radiofónica extensa con ocho preguntas de selección múltiple (tres opciones).", count:8},
+ 5:{name:"Tarea 5 · Monólogo extenso", level:"b2c1", desc:"Un monólogo extenso con seis preguntas de selección múltiple, de nivel B2 y C1.", count:6},
+ 6:{name:"Tarea 6 · Selección de afirmaciones", level:"c1", desc:"Un monólogo extenso; debe seleccionar las seis afirmaciones verdaderas de una lista de diez.", count:6}
+};
+
+/* ======================================================================
+   ESTADO / PERSISTENCIA
+   ====================================================================== */
+const Store = {
+  get(key, def){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }catch(e){ return def; } },
+  set(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+};
+let state = {
+  theme: Store.get('siele_ca_theme','light'),
+  voice: Store.get('siele_ca_voice', true),
+  history: Store.get('siele_ca_history', []),
+  used: Store.get('siele_ca_used', {t1:[], t2:[], t3:[], t4:[], t5:[], t6:[]}),
+  elevenKey: Store.get('siele_ca_elevenkey', ''),
+  elevenVoiceId: Store.get('siele_ca_elevenvoice_id', ''),
+  elevenVoiceName: Store.get('siele_ca_elevenvoice_name', '')
+};
+function persist(){ Store.set('siele_ca_history', state.history); Store.set('siele_ca_used', state.used); }
+
+const session = { examMode:null, fullQueue:[], fullIndex:0, fullResults:[], clockInterval:null, clockRemaining:0 };
+
+/* ======================================================================
+   UTILIDADES
+   ====================================================================== */
+function escapeHtml(s){ return (s==null?'':String(s)).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function nl2br(s){ return escapeHtml(s).replace(/\n/g,'<br>'); }
+function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function formatClock(sec){ sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec/60); const s = sec%60; return (m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
+function pickUnused(pool, key, count){
+  count = count||1;
+  let used = state.used[key] || [];
+  let available = pool.map((_,i)=>i).filter(i=>used.indexOf(i)===-1);
+  if(available.length < count){ used = []; available = pool.map((_,i)=>i); }
+  const chosenIdx = shuffle(available).slice(0, count);
+  state.used[key] = used.concat(chosenIdx);
+  persist();
+  return chosenIdx.map(i=>pool[i]);
+}
+function cefrFromPct(pct){
+  if(pct<26) return 'A1';
+  if(pct<47) return 'A2';
+  if(pct<71) return 'B1';
+  if(pct<87) return 'B2';
+  return 'C1';
+}
+function speakBrowser(text){
+  if(!('speechSynthesis' in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text.replace(/[A-ZÁÉÍÓÚÑ]+:/g,''));
+    u.lang = 'es-ES'; u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+let elevenAudioEl = null;
+async function speakEleven(text, key, voiceId){
+  const resp = await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voiceId), {
+    method:'POST',
+    headers:{'xi-api-key':key, 'Content-Type':'application/json', 'Accept':'audio/mpeg'},
+    body: JSON.stringify({text: text.replace(/[A-ZÁÉÍÓÚÑ]+:/g,''), model_id:'eleven_multilingual_v2', voice_settings:{stability:0.5, similarity_boost:0.75}})
+  });
+  if(!resp.ok){ throw new Error('ElevenLabs API respondió con estado '+resp.status); }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  if(!elevenAudioEl){ elevenAudioEl = new Audio(); }
+  elevenAudioEl.src = url;
+  await elevenAudioEl.play();
+}
+
+/* speak(): usa ElevenLabs si hay clave y voz configuradas; si falla o no hay clave, usa la voz del navegador. */
+async function speak(text){
+  if(!state.voice) return;
+  if(state.elevenKey && state.elevenVoiceId){
+    try{ await speakEleven(text, state.elevenKey, state.elevenVoiceId); return; }
+    catch(e){ console.warn('ElevenLabs TTS falló, usando voz del navegador:', e); }
+  }
+  speakBrowser(text);
+}
+
+/* ======================================================================
+   AUDIO LOCAL (grabaciones manuales del usuario)
+   Estructura: ../audio/auditiva/tarea<N>/<id>.mp3  (N = tarea 1..6)
+   Si el archivo existe y se reproduce, se usa en vez de la síntesis de voz.
+   ====================================================================== */
+let localAudioEl = null;
+function playLocalAudio(id){
+  return new Promise(resolve=>{
+    if(!id){ resolve(false); return; }
+    if(!localAudioEl) localAudioEl = new Audio();
+    let settled = false;
+    const cleanup = ()=>{ localAudioEl.removeEventListener('canplay', onReady); localAudioEl.removeEventListener('error', onError); };
+    const onReady = ()=>{ if(settled) return; settled=true; cleanup(); localAudioEl.play().then(()=>resolve(true)).catch(()=>resolve(false)); };
+    const onError = ()=>{ if(settled) return; settled=true; cleanup(); resolve(false); };
+    localAudioEl.addEventListener('canplay', onReady, {once:true});
+    localAudioEl.addEventListener('error', onError, {once:true});
+    const taskNum = id.split('_')[0].slice(1);
+    localAudioEl.src = '../audio/auditiva/tarea'+taskNum+'/'+id+'.mp3';
+    localAudioEl.load();
+    setTimeout(()=>{ if(!settled){ settled=true; cleanup(); resolve(false); } }, 3000);
+  });
+}
+
+/* speakWithLocal(): intenta el audio local grabado manualmente; si no existe o falla, usa speak() (ElevenLabs/navegador). */
+async function speakWithLocal(id, text){
+  if(!state.voice) return;
+  try{
+    const ok = await playLocalAudio(id);
+    if(ok) return;
+  }catch(e){}
+  await speak(text);
+}
+
+/* ======================================================================
+   RELOJ (examen completo: 55 min compartidos)
+   ====================================================================== */
+function startExamClock(seconds){
+  stopExamClock();
+  session.clockRemaining = seconds;
+  document.getElementById('clockDisplay').classList.remove('hidden');
+  updateClockUI();
+  session.clockInterval = setInterval(()=>{
+    session.clockRemaining--;
+    updateClockUI();
+    if(session.clockRemaining<=0){ stopExamClock(); forceFinishCurrentTask(); }
+  },1000);
+}
+function stopExamClock(){ if(session.clockInterval){ clearInterval(session.clockInterval); session.clockInterval=null; } }
+function updateClockUI(){
+  const el = document.getElementById('clockDisplay');
+  if(!el) return;
+  el.textContent = '⏱ '+formatClock(session.clockRemaining);
+  el.classList.toggle('low', session.clockRemaining<300);
+}
+function forceFinishCurrentTask(){ if(Runner.current && Runner.current.finish) Runner.current.finish(true); }
+
+/* ======================================================================
+   NAVEGACIÓN
+   ====================================================================== */
+function goScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById('screen-'+name);
+  if(el) el.classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
+  window.speechSynthesis && window.speechSynthesis.cancel();
+  if(name==='home') renderHome();
+  if(name==='taskSelect') renderTaskSelect();
+  if(name==='history') renderHistory();
+  if(name==='stats') renderStats();
+  if(name==='voice') renderVoiceScreen();
+  window.scrollTo(0,0);
+}
+
+/* ======================================================================
+   PANTALLA DE CONFIGURACIÓN DE VOZ (ElevenLabs)
+   ====================================================================== */
+function renderVoiceScreen(){
+  const input = document.getElementById('elevenKeyInput');
+  if(input) input.value = state.elevenKey || '';
+  const statusEl = document.getElementById('elevenStatus');
+  const wrap = document.getElementById('elevenVoiceListWrap');
+  if(state.elevenKey){
+    statusEl.textContent = state.elevenVoiceName ? ('✅ ElevenLabs activo · Voz seleccionada: '+state.elevenVoiceName) : '🔑 Clave guardada. Pulse "Guardar y cargar voces" para elegir una voz.';
+    if(state.elevenVoiceId){ wrap.classList.remove('hidden'); }
+  } else {
+    statusEl.textContent = 'Usando la voz integrada del navegador (sin ElevenLabs configurado).';
+    wrap.classList.add('hidden');
+  }
+}
+async function saveElevenKeyAndLoadVoices(){
+  const input = document.getElementById('elevenKeyInput');
+  const key = (input ? input.value : '').trim();
+  const statusEl = document.getElementById('elevenStatus');
+  if(!key){ statusEl.textContent = 'Introduzca primero una API key de ElevenLabs.'; return; }
+  state.elevenKey = key;
+  Store.set('siele_ca_elevenkey', key);
+  statusEl.textContent = '⏳ Cargando voces disponibles...';
+  try{
+    const resp = await fetch('https://api.elevenlabs.io/v1/voices', { headers:{'xi-api-key':key} });
+    if(!resp.ok){ throw new Error('Estado '+resp.status); }
+    const data = await resp.json();
+    const voices = data.voices || [];
+    const sel = document.getElementById('elevenVoiceSelect');
+    sel.innerHTML = voices.map(v=>{
+      const accent = v.labels && v.labels.accent ? ' — '+v.labels.accent : '';
+      const desc = v.labels && v.labels.description ? ' ('+v.labels.description+')' : '';
+      return '<option value="'+v.voice_id+'" data-name="'+escapeHtml(v.name)+'">'+escapeHtml(v.name)+accent+desc+'</option>';
+    }).join('');
+    document.getElementById('elevenVoiceListWrap').classList.remove('hidden');
+    if(voices.length){
+      if(!state.elevenVoiceId || !voices.some(v=>v.voice_id===state.elevenVoiceId)){
+        state.elevenVoiceId = voices[0].voice_id;
+        state.elevenVoiceName = voices[0].name;
+        Store.set('siele_ca_elevenvoice_id', state.elevenVoiceId);
+        Store.set('siele_ca_elevenvoice_name', state.elevenVoiceName);
+      }
+      sel.value = state.elevenVoiceId;
+      statusEl.textContent = '✅ '+voices.length+' voces cargadas. Voz seleccionada: '+state.elevenVoiceName;
+    } else {
+      statusEl.textContent = 'La cuenta no tiene voces disponibles.';
+    }
+  }catch(e){
+    statusEl.textContent = '❌ No se pudieron cargar las voces (clave incorrecta o sin conexión). Se seguirá usando la voz del navegador.';
+  }
+}
+function onElevenVoiceChange(sel){
+  const opt = sel.options[sel.selectedIndex];
+  state.elevenVoiceId = opt.value;
+  state.elevenVoiceName = opt.dataset.name || opt.textContent;
+  Store.set('siele_ca_elevenvoice_id', state.elevenVoiceId);
+  Store.set('siele_ca_elevenvoice_name', state.elevenVoiceName);
+  document.getElementById('elevenStatus').textContent = '✅ Voz seleccionada: '+state.elevenVoiceName;
+}
+function clearElevenKey(){
+  state.elevenKey=''; state.elevenVoiceId=''; state.elevenVoiceName='';
+  Store.set('siele_ca_elevenkey',''); Store.set('siele_ca_elevenvoice_id',''); Store.set('siele_ca_elevenvoice_name','');
+  const input = document.getElementById('elevenKeyInput'); if(input) input.value='';
+  document.getElementById('elevenVoiceListWrap').classList.add('hidden');
+  document.getElementById('elevenStatus').textContent = 'Clave eliminada. Usando la voz integrada del navegador.';
+}
+function testElevenVoice(){ speak('Hola, esta es una prueba de la voz seleccionada para el simulador de SIELE.'); }
+
+function toggleTheme(){ state.theme = state.theme==='light'?'dark':'light'; Store.set('siele_ca_theme', state.theme); applyTheme(); }
+function applyTheme(){ document.documentElement.setAttribute('data-theme', state.theme); document.getElementById('themeBtn').textContent = state.theme==='light'?'🌙':'☀️'; }
+
+function renderHome(){
+  const total = state.history.length;
+  const avgPct = total ? Math.round(state.history.reduce((s,h)=>s+h.pct,0)/total) : 0;
+  const cefrOrder = {A1:1,A2:2,B1:3,B2:4,C1:5};
+  const avgLevelIdx = total ? Math.round(state.history.reduce((s,h)=>s+cefrOrder[h.cefr],0)/total) : 0;
+  const avgLevel = avgLevelIdx ? Object.keys(cefrOrder).find(k=>cefrOrder[k]===avgLevelIdx) : '—';
+  document.getElementById('homeStats').innerHTML =
+    '<div class="stat-box"><div class="num">'+total+'</div><div class="lbl">Prácticas completadas</div></div>'
+   +'<div class="stat-box"><div class="num">'+avgPct+'%</div><div class="lbl">Acierto medio</div></div>'
+   +'<div class="stat-box"><div class="num">'+avgLevel+'</div><div class="lbl">Nivel medio estimado</div></div>';
+}
+function renderTaskSelect(){
+  let html = '';
+  for(let i=1;i<=6;i++){
+    const m = TASK_META[i];
+    html += '<div class="task-card"><span class="level-badge '+m.level+'">'+m.level.toUpperCase()+'</span>'
+      + '<h3>'+m.name+'</h3><p>'+m.desc+'</p><div class="exam-sub">'+m.count+' ítems</div>'
+      + '<button class="btn btn-solid" onclick="startSingleTask('+i+')">Practicar</button></div>';
+  }
+  document.getElementById('taskGrid').innerHTML = html;
+}
+function startFullExam(){
+  session.examMode='full'; session.fullQueue=[1,2,3,4,5,6]; session.fullIndex=0; session.fullResults=[];
+  startExamClock(3300);
+  beginTask(session.fullQueue[0]);
+}
+function startRandomExam(){
+  session.examMode='random'; session.fullQueue=[]; session.fullIndex=0; stopExamClock();
+  beginTask(1+Math.floor(Math.random()*6));
+}
+function startSingleTask(id){
+  session.examMode='single'; session.fullQueue=[]; session.fullIndex=0; stopExamClock();
+  beginTask(id);
+}
+function exitExam(){ stopExamClock(); window.speechSynthesis && window.speechSynthesis.cancel(); goScreen('home'); }
+
+function renderProgressSteps(){
+  const el = document.getElementById('progressSteps');
+  if(session.examMode!=='full'){ el.innerHTML=''; return; }
+  let html='';
+  for(let i=1;i<=6;i++){
+    let cls='';
+    if(i < session.fullIndex+1) cls='done'; else if(i===session.fullIndex+1) cls='current';
+    html += '<div class="progress-step '+cls+'">'+i+'</div>';
+  }
+  el.innerHTML = html;
+}
+
+const Runner = { current:null };
+
+function beginTask(id){
+  session.currentTaskId = id;
+  goScreen('exam');
+  document.getElementById('examTitle').textContent = TASK_META[id].name;
+  document.getElementById('examSub').textContent = 'Nivel '+TASK_META[id].level.toUpperCase()+' · '+TASK_META[id].desc;
+  renderProgressSteps();
+  document.getElementById('clockDisplay').classList.toggle('hidden', session.examMode!=='full');
+  const map = {1:Task1,2:Task2,3:Task3,4:Task4,5:Task5,6:Task6};
+  Runner.current = map[id];
+  Runner.current.start();
+}
+function nextAfterTask(){
+  if(session.examMode==='full'){
+    session.fullIndex++;
+    if(session.fullIndex < session.fullQueue.length){ beginTask(session.fullQueue[session.fullIndex]); }
+    else { stopExamClock(); renderFullSummary(); goScreen('fullSummary'); }
+  } else { goScreen('taskSelect'); }
+}
+
+/* ======================================================================
+   COMPONENTE DE AUDIO REUTILIZABLE
+   ====================================================================== */
+function audioBlockHTML(meta, text, revealed, playCount, listenFn, loading){
+  let html = '<div class="audio-block">';
+  if(meta) html += '<div class="meta">'+escapeHtml(meta)+'</div>';
+  if(loading){
+    html += '<button class="btn btn-ghost" disabled>⏳ Generando audio...</button>';
+  } else {
+    html += '<button class="btn btn-ghost" onclick="'+listenFn+'" '+(playCount>=2?'disabled':'')+'>🔊 Escuchar audio ('+playCount+'/2)</button>';
+  }
+  if(revealed){ html += '<div class="transcript">'+nl2br(text)+'</div>'; }
+  else { html += '<div class="transcript-hidden">Transcripción oculta hasta pulsar "Escuchar audio".</div>'; }
+  html += '</div>';
+  return html;
+}
+
+/* ======================================================================
+   TAREA 1 — Diálogo breve + 5 frases para completar
+   ====================================================================== */
+const Task1 = {
+  item:null, answers:[], revealed:false, playCount:0, loadingAudio:false,
+  start(){ this.item = pickUnused(TASK1_POOL, 't1', 1)[0]; this.answers = new Array(this.item.items.length).fill(null); this.revealed=false; this.playCount=0; this.loadingAudio=false; this.render(); },
+  render(){
+    let html = '<div class="instruction-box">Escuche el diálogo y complete las cinco frases con la opción correcta.</div>';
+    html += audioBlockHTML(this.item.title, this.item.text, this.revealed, this.playCount, 'Task1.listen()', this.loadingAudio);
+    this.item.items.forEach((it,i)=>{
+      html += '<div class="q-block"><div class="q-text">'+(i+1)+'. '+escapeHtml(it.q)+'</div><div class="opt-list">';
+      it.opts.forEach((o,j)=>{ html += '<label class="opt-item"><input type="radio" name="t1q'+i+'" value="'+j+'" onchange="Task1.select('+i+','+j+')"> <span>'+escapeHtml(o)+'</span></label>'; });
+      html += '</div></div>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task1.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  async listen(){
+    this.playCount++; this.revealed=true; this.loadingAudio=true; this.render();
+    await speakWithLocal(this.item.id, this.item.text);
+    this.loadingAudio=false; this.render();
+  },
+  select(i,j){ this.answers[i]=j; },
+  finish(forced){
+    const results = this.item.items.map((it,i)=>({q:it.q, opts:it.opts, correct:it.c, given:this.answers[i]}));
+    const okCount = results.filter(r=>r.given===r.correct).length;
+    submitTaskResult(1, TASK_META[1].name, results, okCount, this.item.items.length);
+  }
+};
+
+/* ======================================================================
+   TAREA 2 — Cinco textos breves independientes
+   ====================================================================== */
+const Task2 = {
+  items:[], answers:[], reveal:[], plays:[], loading:[],
+  start(){
+    this.items = pickUnused(TASK2_POOL, 't2', 5);
+    this.answers = new Array(this.items.length).fill(null);
+    this.reveal = new Array(this.items.length).fill(false);
+    this.plays = new Array(this.items.length).fill(0);
+    this.loading = new Array(this.items.length).fill(false);
+    this.render();
+  },
+  render(){
+    let html = '<div class="instruction-box">Escuche estos cinco audios breves. Elija la opción adecuada en cada caso.</div>';
+    this.items.forEach((it,i)=>{
+      html += '<div class="q-block">';
+      html += audioBlockHTML('Audio '+(i+1), it.text, this.reveal[i], this.plays[i], 'Task2.listen('+i+')', this.loading[i]);
+      html += '<div class="q-text">'+(i+1)+'. '+escapeHtml(it.q)+'</div><div class="opt-list">';
+      it.opts.forEach((o,j)=>{ html += '<label class="opt-item"><input type="radio" name="t2q'+i+'" value="'+j+'" onchange="Task2.select('+i+','+j+')"> <span>'+escapeHtml(o)+'</span></label>'; });
+      html += '</div></div>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task2.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  async listen(i){
+    this.plays[i]++; this.reveal[i]=true; this.loading[i]=true; this.render();
+    await speakWithLocal(this.items[i].id, this.items[i].text);
+    this.loading[i]=false; this.render();
+  },
+  select(i,j){ this.answers[i]=j; },
+  finish(forced){
+    const results = this.items.map((it,i)=>({q:it.q, opts:it.opts, correct:it.c, given:this.answers[i]}));
+    const okCount = results.filter(r=>r.given===r.correct).length;
+    submitTaskResult(2, TASK_META[2].name, results, okCount, this.items.length);
+  }
+};
+
+/* ======================================================================
+   TAREA 3 — Relacionar testimonios (audio)
+   ====================================================================== */
+const Task3 = {
+  item:null, answers:[], reveal:[], plays:[], loading:[],
+  start(){
+    this.item = pickUnused(TASK3_POOL, 't3', 1)[0];
+    this.answers = new Array(this.item.qs.length).fill('');
+    this.reveal = new Array(this.item.people.length).fill(false);
+    this.plays = new Array(this.item.people.length).fill(0);
+    this.loading = new Array(this.item.people.length).fill(false);
+    this.render();
+  },
+  render(){
+    let html = '<div class="instruction-box">'+escapeHtml(this.item.topic)+' Escuche a cada persona y relacione cada pregunta con quien corresponda.</div>';
+    this.item.people.forEach((p,i)=>{
+      html += audioBlockHTML(p.name, p.text, this.reveal[i], this.plays[i], 'Task3.listen('+i+')', this.loading[i]);
+    });
+    const names = this.item.people.map(p=>p.name);
+    this.item.qs.forEach((q,i)=>{
+      html += '<div class="q-block"><div class="q-text">'+(i+1)+'. '+escapeHtml(q.q)+'</div>';
+      html += '<select class="match-select" onchange="Task3.select('+i+',this.value)"><option value="">— Elija una persona —</option>';
+      names.forEach(n=>{ html += '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>'; });
+      html += '</select></div>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task3.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  async listen(i){
+    this.plays[i]++; this.reveal[i]=true; this.loading[i]=true; this.render();
+    await speakWithLocal(this.item.id+'_'+i, this.item.people[i].text);
+    this.loading[i]=false; this.render();
+  },
+  select(i,v){ this.answers[i]=v; },
+  finish(forced){
+    const results = this.item.qs.map((q,i)=>({q:q.q, correct:q.c, given:this.answers[i], isMatch:true}));
+    const okCount = results.filter(r=>r.given===r.correct).length;
+    submitTaskResult(3, TASK_META[3].name, results, okCount, this.item.qs.length);
+  }
+};
+
+/* ======================================================================
+   TAREA 4 — Entrevista extensa (8 preguntas, 3 opciones)
+   ====================================================================== */
+const Task4 = {
+  item:null, answers:[], revealed:false, playCount:0, loadingAudio:false,
+  start(){ this.item = pickUnused(TASK4_POOL, 't4', 1)[0]; this.answers = new Array(this.item.items.length).fill(null); this.revealed=false; this.playCount=0; this.loadingAudio=false; this.render(); },
+  render(){
+    let html = '<div class="instruction-box">Escuche la entrevista completa y responda a las ocho preguntas.</div>';
+    html += audioBlockHTML(this.item.title, this.item.text, this.revealed, this.playCount, 'Task4.listen()', this.loadingAudio);
+    this.item.items.forEach((it,i)=>{
+      html += '<div class="q-block"><div class="q-text">'+(i+1)+'. '+escapeHtml(it.q)+'</div><div class="opt-list">';
+      it.opts.forEach((o,j)=>{ html += '<label class="opt-item"><input type="radio" name="t4q'+i+'" value="'+j+'" onchange="Task4.select('+i+','+j+')"> <span>'+escapeHtml(o)+'</span></label>'; });
+      html += '</div></div>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task4.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  async listen(){
+    this.playCount++; this.revealed=true; this.loadingAudio=true; this.render();
+    await speakWithLocal(this.item.id, this.item.text);
+    this.loadingAudio=false; this.render();
+  },
+  select(i,j){ this.answers[i]=j; },
+  finish(forced){
+    const results = this.item.items.map((it,i)=>({q:it.q, opts:it.opts, correct:it.c, given:this.answers[i]}));
+    const okCount = results.filter(r=>r.given===r.correct).length;
+    submitTaskResult(4, TASK_META[4].name, results, okCount, this.item.items.length);
+  }
+};
+
+/* ======================================================================
+   TAREA 5 — Monólogo extenso (6 preguntas, niveles B2/C1)
+   ====================================================================== */
+const Task5 = {
+  item:null, answers:[], revealed:false, playCount:0, loadingAudio:false,
+  start(){ this.item = pickUnused(TASK5_POOL, 't5', 1)[0]; this.answers = new Array(this.item.items.length).fill(null); this.revealed=false; this.playCount=0; this.loadingAudio=false; this.render(); },
+  render(){
+    let html = '<div class="instruction-box">Escuche el monólogo y responda a las seis preguntas (las dos primeras de nivel B2, las cuatro últimas de nivel C1).</div>';
+    html += audioBlockHTML(this.item.title, this.item.text, this.revealed, this.playCount, 'Task5.listen()', this.loadingAudio);
+    this.item.items.forEach((it,i)=>{
+      html += '<div class="q-block"><div class="q-text">'+(i+1)+'. '+escapeHtml(it.q)+' <span class="level-badge '+(i<2?'b2':'c1')+'" style="font-size:.65rem;">'+(i<2?'B2':'C1')+'</span></div><div class="opt-list">';
+      it.opts.forEach((o,j)=>{ html += '<label class="opt-item"><input type="radio" name="t5q'+i+'" value="'+j+'" onchange="Task5.select('+i+','+j+')"> <span>'+escapeHtml(o)+'</span></label>'; });
+      html += '</div></div>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task5.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  async listen(){
+    this.playCount++; this.revealed=true; this.loadingAudio=true; this.render();
+    await speakWithLocal(this.item.id, this.item.text);
+    this.loadingAudio=false; this.render();
+  },
+  select(i,j){ this.answers[i]=j; },
+  finish(forced){
+    const results = this.item.items.map((it,i)=>({q:it.q, opts:it.opts, correct:it.c, given:this.answers[i]}));
+    const okCount = results.filter(r=>r.given===r.correct).length;
+    submitTaskResult(5, TASK_META[5].name, results, okCount, this.item.items.length);
+  }
+};
+
+/* ======================================================================
+   TAREA 6 — Seleccionar 6 afirmaciones verdaderas de 10
+   ====================================================================== */
+const Task6 = {
+  item:null, selected:[], revealed:false, playCount:0, loadingAudio:false,
+  start(){ this.item = pickUnused(TASK6_POOL, 't6', 1)[0]; this.selected = []; this.revealed=false; this.playCount=0; this.loadingAudio=false; this.render(); },
+  render(){
+    let html = '<div class="instruction-box">Escuche el monólogo. De las diez afirmaciones siguientes, seleccione las <b>seis</b> que son verdaderas según el audio.</div>';
+    html += audioBlockHTML(this.item.title, this.item.text, this.revealed, this.playCount, 'Task6.listen()', this.loadingAudio);
+    html += '<div class="exam-sub" style="margin-bottom:8px;">Seleccionadas: '+this.selected.length+' / 6</div>';
+    this.item.statements.forEach((s,i)=>{
+      const checked = this.selected.indexOf(i)!==-1;
+      const disable = (!checked && this.selected.length>=6);
+      html += '<label class="statement-item'+(disable?' disabledopt':'')+'"><input type="checkbox" '+(checked?'checked':'')+' '+(disable?'disabled':'')+' onchange="Task6.toggle('+i+')"> <span>'+escapeHtml(s.t)+'</span></label>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task6.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  async listen(){
+    this.playCount++; this.revealed=true; this.loadingAudio=true; this.render();
+    await speakWithLocal(this.item.id, this.item.text);
+    this.loadingAudio=false; this.render();
+  },
+  toggle(i){
+    const idx = this.selected.indexOf(i);
+    if(idx!==-1){ this.selected.splice(idx,1); }
+    else if(this.selected.length<6){ this.selected.push(i); }
+    this.render();
+  },
+  finish(forced){
+    const results = this.item.statements.map((s,i)=>({q:s.t, correct:s.v, given:this.selected.indexOf(i)!==-1, isBool:true}));
+    const okCount = this.selected.filter(i=>this.item.statements[i].v).length;
+    submitTaskResult(6, TASK_META[6].name, results, okCount, 6);
+  }
+};
+
+/* ======================================================================
+   RESULTADOS / CORRECCIÓN
+   ====================================================================== */
+function submitTaskResult(taskId, taskName, results, okCount, total){
+  const pct = Math.round(okCount/total*100);
+  const cefr = cefrFromPct(pct);
+  const entry = {date:new Date().toISOString(), taskId, taskName, okCount, total, pct, cefr};
+  state.history.push(entry);
+  persist();
+  if(session.examMode==='full'){ session.fullResults.push(entry); }
+  renderCorrection(taskId, taskName, results, okCount, total, pct, cefr);
+  goScreen('correction');
+}
+
+function renderCorrection(taskId, taskName, results, okCount, total, pct, cefr){
+  let html = '<div class="card">';
+  html += '<div class="exam-sub">'+escapeHtml(taskName)+'</div><h2>Resultado</h2>';
+  html += '<div class="score-hero"><div class="score-circle"><div class="big">'+okCount+'/'+total+'</div><div class="small">correctas</div></div>'
+    + '<div><div class="cefr-pill">Nivel estimado: '+cefr+'</div><p style="margin-top:8px;">Acierto: <b>'+pct+'%</b></p></div></div>';
+
+  html += '<div style="margin-top:18px;"><h4>Revisión ítem por ítem</h4>';
+  results.forEach((r,i)=>{
+    let ok, givenLabel, correctLabel;
+    if(r.isBool){
+      ok = r.given === r.correct;
+      givenLabel = r.given ? 'Marcada como verdadera' : 'No marcada';
+      correctLabel = r.correct ? 'Verdadera' : 'Falsa';
+    } else if(r.isMatch){
+      ok = r.given === r.correct;
+      givenLabel = r.given || '(sin respuesta)';
+      correctLabel = r.correct;
+    } else {
+      ok = r.given === r.correct;
+      givenLabel = r.given!=null ? r.opts[r.given] : '(sin respuesta)';
+      correctLabel = r.opts[r.correct];
+    }
+    html += '<div class="review-item '+(ok?'ok':'bad')+'"><div class="rq">'+(i+1)+'. '+escapeHtml(r.q)+'</div>'
+      + '<div class="ra">Su respuesta: '+escapeHtml(givenLabel)+(ok?' ✅':' ❌')+'</div>'
+      + (ok?'':'<div class="ra">Respuesta correcta: <b>'+escapeHtml(correctLabel)+'</b></div>')
+      + '</div>';
+  });
+  html += '</div>';
+
+  html += '<div class="control-row" style="margin-top:20px;">';
+  if(session.examMode==='full'){
+    html += '<button class="btn btn-primary" onclick="nextAfterTask()">Siguiente tarea →</button>';
+  } else if(session.examMode==='random'){
+    html += '<button class="btn btn-primary" onclick="startRandomExam()">🎲 Otra tarea aleatoria</button>';
+    html += '<button class="btn btn-ghost" onclick="goScreen(\'home\')">Volver al inicio</button>';
+  } else {
+    html += '<button class="btn btn-primary" onclick="goScreen(\'taskSelect\')">Elegir otra tarea</button>';
+    html += '<button class="btn btn-ghost" onclick="goScreen(\'home\')">Volver al inicio</button>';
+  }
+  html += '</div></div>';
+  document.getElementById('correctionBody').innerHTML = html;
+}
+
+/* ======================================================================
+   RESUMEN EXAMEN COMPLETO
+   ====================================================================== */
+function renderFullSummary(){
+  const totalOk = session.fullResults.reduce((s,r)=>s+r.okCount,0);
+  const totalItems = session.fullResults.reduce((s,r)=>s+r.total,0);
+  const pct = totalItems ? Math.round(totalOk/totalItems*100) : 0;
+  const cefr = cefrFromPct(pct);
+  const score250 = Math.round(pct/100*250);
+  let html = '<div class="card"><h2>🎓 Resultado de la Prueba 2 completa</h2>';
+  html += '<div class="score-hero"><div class="score-circle"><div class="big">'+cefr+'</div><div class="small">nivel auditivo</div></div>'
+    + '<div><p>'+totalOk+' de '+totalItems+' ítems correctos ('+pct+'%). Puntuación estimada: <b>'+score250+' / 250</b>.</p></div></div>';
+  html += '<table><tr><th>Tarea</th><th>Correctas</th><th>Nivel</th></tr>';
+  session.fullResults.forEach(r=>{ html += '<tr><td>'+escapeHtml(r.taskName)+'</td><td>'+r.okCount+'/'+r.total+'</td><td>'+r.cefr+'</td></tr>'; });
+  html += '</table>';
+  html += '<div class="control-row" style="margin-top:16px;"><button class="btn btn-primary" onclick="goScreen(\'home\')">Volver al inicio</button><button class="btn btn-ghost" onclick="goScreen(\'history\')">Ver historial</button></div>';
+  html += '</div>';
+  document.getElementById('summaryBody').innerHTML = html;
+}
+
+/* ======================================================================
+   HISTORIAL / ESTADÍSTICAS
+   ====================================================================== */
+function renderHistory(){
+  const el = document.getElementById('historyBody');
+  if(state.history.length===0){ el.innerHTML = '<div class="empty-state">Aún no has completado ninguna práctica.</div>'; return; }
+  let html = '<table><tr><th>Fecha</th><th>Tarea</th><th>Aciertos</th><th>%</th><th>Nivel</th></tr>';
+  state.history.slice().reverse().forEach(h=>{
+    html += '<tr><td>'+new Date(h.date).toLocaleString()+'</td><td>'+escapeHtml(h.taskName)+'</td><td>'+h.okCount+'/'+h.total+'</td><td>'+h.pct+'%</td><td>'+h.cefr+'</td></tr>';
+  });
+  html += '</table>';
+  el.innerHTML = html;
+}
+function renderStats(){
+  const el = document.getElementById('statsBody');
+  if(state.history.length===0){ el.innerHTML = '<div class="empty-state">Todavía no hay datos suficientes.</div>'; return; }
+  let html = '';
+  for(let i=1;i<=6;i++){
+    const rows = state.history.filter(h=>h.taskId===i);
+    if(rows.length===0) continue;
+    const avgPct = Math.round(rows.reduce((s,r)=>s+r.pct,0)/rows.length);
+    html += '<div class="bar-row"><div style="width:220px;font-size:.85rem">'+TASK_META[i].name+'</div><div class="bar-track"><div class="bar-fill" style="width:'+avgPct+'%"></div></div><div style="width:50px;text-align:right;font-weight:800">'+avgPct+'%</div></div>';
+  }
+  if(!html) html = '<div class="empty-state">Todavía no hay datos suficientes.</div>';
+  el.innerHTML = html;
+}
+
+/* ======================================================================
+   INICIALIZACIÓN
+   ====================================================================== */
+function init(){ applyTheme(); goScreen('home'); }
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

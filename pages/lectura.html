@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador SIELE — Comprensión de Lectura</title>
+<style>
+:root, [data-theme="light"]{
+  --bg:#f6f3ec; --surface:#ffffff; --surface2:#fbf8f2; --text:#2a2620; --muted:#6b6357;
+  --primary:#7c3aed; --primary-ink:#ffffff; --accent:#6d28d9; --accent2:#6d28d9;
+  --border:#e6ddcb; --shadow:0 2px 10px rgba(60,45,25,.08);
+  --ok:#2f7a4f; --warn:#a97a1f; --bad:#b23b3b; --chip:#f0eafd;
+}
+[data-theme="dark"]{
+  --bg:#181510; --surface:#221e18; --surface2:#2a251d; --text:#f1ead9; --muted:#b9ae98;
+  --primary:#c4b5fd; --primary-ink:#1a1220; --accent:#a78bfa; --accent2:#a78bfa;
+  --border:#3b3327; --shadow:0 2px 12px rgba(0,0,0,.5);
+  --ok:#6fd58f; --warn:#e5bc5f; --bad:#e88080; --chip:#2a2233;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif; line-height:1.55; min-height:100vh;}
+button{font-family:inherit; cursor:pointer;}
+h1,h2,h3,h4{margin:0 0 10px; font-weight:700;}
+p{margin:0 0 12px;}
+.hidden{display:none !important;}
+
+.topbar{position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 20px; background:var(--surface); border-bottom:1px solid var(--border); flex-wrap:wrap;}
+.brand{font-size:1.15rem; font-weight:800; display:flex; align-items:center; gap:8px;}
+.brand span{font-weight:400; color:var(--muted); font-size:.85rem;}
+.nav{display:flex; gap:6px; flex-wrap:wrap;}
+.nav button{background:transparent; border:1px solid transparent; color:var(--muted); padding:7px 12px; border-radius:8px; font-size:.88rem; font-weight:600;}
+.nav button:hover{background:var(--chip); color:var(--text);}
+.nav button.active{background:var(--primary); color:var(--primary-ink);}
+.topbar-actions{display:flex; gap:8px;}
+.icon-btn{background:var(--surface2); border:1px solid var(--border); border-radius:8px; width:38px; height:38px; font-size:1rem; display:flex; align-items:center; justify-content:center;}
+.icon-btn:hover{border-color:var(--primary);}
+
+main{max-width:960px; margin:0 auto; padding:22px 16px 70px;}
+.screen{display:none;}
+.screen.active{display:block; animation:fade .25s ease;}
+@keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+.card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; box-shadow:var(--shadow);}
+.card + .card{margin-top:16px;}
+
+.hero{background:linear-gradient(135deg, var(--primary), var(--accent2)); color:#fff; border-radius:16px; padding:34px 26px; text-align:center; margin-bottom:22px;}
+.hero h1{font-size:1.7rem; margin-bottom:6px;}
+.hero p{color:rgba(255,255,255,.92); max-width:640px; margin:0 auto 4px;}
+.cta-row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:18px;}
+.btn{border:none; border-radius:10px; padding:12px 20px; font-weight:700; font-size:.95rem; display:inline-flex; align-items:center; gap:8px; transition:transform .12s ease;}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:#fff; color:var(--primary);}
+.btn-outline{background:rgba(255,255,255,.14); color:#fff; border:1px solid rgba(255,255,255,.6);}
+.btn-solid{background:var(--primary); color:var(--primary-ink);}
+.btn-ghost{background:var(--chip); color:var(--text);}
+.btn-ok{background:var(--ok); color:#fff;}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+
+.stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;}
+.stat-box{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; text-align:center;}
+.stat-box .num{font-size:1.6rem; font-weight:800; color:var(--primary);}
+.stat-box .lbl{font-size:.78rem; color:var(--muted);}
+.disclaimer{font-size:.8rem; color:var(--muted); background:var(--surface2); border:1px dashed var(--border); border-radius:10px; padding:10px 14px; margin-top:10px;}
+
+.task-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px;}
+.task-card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px; display:flex; flex-direction:column; gap:8px; box-shadow:var(--shadow);}
+.level-badge{display:inline-block; padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:800; background:var(--chip); color:var(--accent2); width:max-content;}
+.level-badge.a1{background:#dff0d8; color:#3c763d;}
+.level-badge.a2{background:#d9edf7; color:#31708f;}
+.level-badge.b1{background:#fcf8e3; color:#8a6d3b;}
+.level-badge.b2{background:#fde3d0; color:#a8442e;}
+.level-badge.c1{background:#e6d9f2; color:#5b3a8a;}
+[data-theme="dark"] .level-badge.a1{background:#22331f; color:#8fd18a;}
+[data-theme="dark"] .level-badge.a2{background:#1c2c33; color:#8fc7e0;}
+[data-theme="dark"] .level-badge.b1{background:#332c1a; color:#e0c878;}
+[data-theme="dark"] .level-badge.b2{background:#3a251c; color:#e2a07f;}
+[data-theme="dark"] .level-badge.c1{background:#2c2233; color:#c9a6e6;}
+.task-card h3{font-size:1.05rem; margin-bottom:2px;}
+.task-card p{font-size:.87rem; color:var(--muted); flex:1;}
+
+.exam-header{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 18px; margin-bottom:16px;}
+.exam-title{font-weight:800; font-size:1.05rem;}
+.exam-sub{font-size:.8rem; color:var(--muted); font-weight:500;}
+.back-btn{background:var(--chip); border:none; border-radius:8px; padding:8px 12px; font-weight:700; color:var(--text); font-size:.85rem;}
+.progress-steps{display:flex; gap:6px;}
+.progress-step{width:26px; height:26px; border-radius:50%; background:var(--chip); color:var(--muted); display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:800;}
+.progress-step.current{background:var(--primary); color:var(--primary-ink);}
+.progress-step.done{background:var(--ok); color:#fff;}
+.clock{font-weight:800; font-size:1rem; background:var(--chip); padding:8px 14px; border-radius:10px; color:var(--primary);}
+.clock.low{color:var(--bad);}
+
+.exam-body{display:flex; flex-direction:column; gap:16px;}
+.instruction-box{background:var(--surface2); border-left:4px solid var(--primary); border-radius:10px; padding:14px 16px; font-size:.92rem;}
+.reading-text{background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:18px; font-size:.96rem; line-height:1.8;}
+.reading-text select{font-family:inherit; font-size:.9rem; padding:2px 6px; border-radius:6px; border:1px solid var(--primary); background:var(--surface); color:var(--text); margin:0 2px;}
+
+.q-block{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; margin-bottom:12px;}
+.q-block .q-num{font-size:.78rem; color:var(--muted); font-weight:700; text-transform:uppercase;}
+.q-block .q-text{font-weight:700; margin:4px 0 10px;}
+.opt-list{display:flex; flex-direction:column; gap:8px;}
+.opt-item{display:flex; align-items:flex-start; gap:8px; background:var(--surface2); border:1px solid var(--border); border-radius:8px; padding:9px 12px; cursor:pointer; font-size:.9rem;}
+.opt-item:hover{border-color:var(--primary);}
+.opt-item input{margin-top:3px;}
+.opt-item.correct{border-color:var(--ok); background:rgba(47,122,79,.1);}
+.opt-item.incorrect{border-color:var(--bad); background:rgba(178,59,59,.1);}
+.opt-item.disabledopt{pointer-events:none;}
+
+.mini-text{background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:10px; font-size:.9rem;}
+.mini-text b{color:var(--primary);}
+.match-select{width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-family:inherit; font-size:.88rem;}
+
+.control-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+
+.score-hero{display:flex; align-items:center; gap:20px; flex-wrap:wrap; background:linear-gradient(120deg, var(--surface2), var(--surface)); border:1px solid var(--border); border-radius:14px; padding:18px;}
+.score-circle{width:84px; height:84px; border-radius:50%; background:var(--primary); color:var(--primary-ink); display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; flex:none;}
+.score-circle .big{font-size:1.5rem; line-height:1;}
+.score-circle .small{font-size:.62rem;}
+.cefr-pill{display:inline-block; padding:6px 14px; border-radius:20px; font-weight:800; font-size:.95rem; background:var(--chip); color:var(--accent2);}
+
+.review-item{background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:8px; font-size:.88rem;}
+.review-item .rq{font-weight:700; margin-bottom:4px;}
+.review-item .ra{color:var(--muted);}
+.review-item.ok{border-left:4px solid var(--ok);}
+.review-item.bad{border-left:4px solid var(--bad);}
+
+table{width:100%; border-collapse:collapse; font-size:.88rem;}
+th,td{border-bottom:1px solid var(--border); padding:8px 10px; text-align:left;}
+th{color:var(--muted); font-size:.78rem; text-transform:uppercase;}
+.bar-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+.bar-track{flex:1; height:10px; background:var(--chip); border-radius:6px; overflow:hidden;}
+.bar-fill{height:100%; background:var(--primary); border-radius:6px;}
+.empty-state{text-align:center; padding:40px 10px; color:var(--muted);}
+
+footer{text-align:center; color:var(--muted); font-size:.78rem; padding:20px; border-top:1px solid var(--border); margin-top:30px;}
+</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/premium.css">
+  <script src="../js/premium.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">📖 SIELE Lectura <span>Simulador de práctica</span></div>
+    <nav class="nav">
+      <button class="active" data-nav="home" onclick="goScreen('home')">Inicio</button>
+      <button data-nav="history" onclick="goScreen('history')">Historial</button>
+      <button data-nav="stats" onclick="goScreen('stats')">Estadísticas</button>
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Tema">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="screen-home" class="screen active">
+      <div class="hero">
+        <h1>Prueba 1 — Comprensión de Lectura</h1>
+        <p>Practica las 5 tareas de lectura del examen SIELE con textos originales generados automáticamente: selección múltiple, relacionar testimonios y completar huecos.</p>
+        <div class="cta-row">
+          <button class="btn btn-primary" onclick="startFullExam()">🎯 Examen completo (60 min)</button>
+          <button class="btn btn-outline" onclick="goScreen('taskSelect')">📋 Elegir una tarea</button>
+          <button class="btn btn-outline" onclick="startRandomExam()">🎲 Tarea aleatoria</button>
+        </div>
+      </div>
+      <div class="stat-grid" id="homeStats"></div>
+      <div class="card">
+        <h3>¿Cómo funciona?</h3>
+        <p style="font-size:.9rem; color:var(--muted)">Cada tarea reproduce el formato oficial: textos y preguntas de selección múltiple, relación de testimonios y huecos con opciones. Al terminar cada tarea verá la corrección inmediata, con la respuesta correcta señalada en cada ítem. En el examen completo dispondrá de 60 minutos para las 5 tareas, igual que en el SIELE real, y podrá repartir el tiempo como prefiera.</p>
+        <div class="disclaimer">⚠️ Los textos y preguntas son generados para practicar el mismo formato y nivel del examen oficial; no son preguntas reales del SIELE. La calificación es una estimación local basada en las bandas de puntuación descritas en el manual de preparación.</div>
+      </div>
+    </section>
+
+    <section id="screen-taskSelect" class="screen">
+      <div class="exam-header">
+        <button class="back-btn" onclick="goScreen('home')">← Inicio</button>
+        <div class="exam-title">Elige una tarea para practicar</div>
+        <div></div>
+      </div>
+      <div class="task-grid" id="taskGrid"></div>
+    </section>
+
+    <section id="screen-exam" class="screen">
+      <div class="exam-header">
+        <button class="back-btn" onclick="exitExam()">← Salir</button>
+        <div>
+          <div class="exam-title" id="examTitle">Tarea</div>
+          <div class="exam-sub" id="examSub"></div>
+        </div>
+        <div class="progress-steps" id="progressSteps"></div>
+        <div class="clock" id="clockDisplay">⏱ 00:00</div>
+      </div>
+      <div class="exam-body" id="examBody"></div>
+    </section>
+
+    <section id="screen-correction" class="screen">
+      <div id="correctionBody"></div>
+    </section>
+
+    <section id="screen-fullSummary" class="screen">
+      <div id="summaryBody"></div>
+    </section>
+
+    <section id="screen-history" class="screen">
+      <div class="card"><h3>📈 Historial</h3><div id="historyBody"></div></div>
+    </section>
+
+    <section id="screen-stats" class="screen">
+      <div class="card"><h3>📊 Estadísticas por tarea</h3><div id="statsBody"></div></div>
+    </section>
+  </main>
+
+  <footer>Simulador de práctica no oficial para la Prueba de Comprensión de Lectura del SIELE. Funciona completamente en su navegador; sus datos se guardan solo en este dispositivo.<br>Developed by EL AHMAR HAITAM</footer>
+</div>
+
+<script>
+'use strict';
+
+/* ======================================================================
+   BANCO DE CONTENIDO
+   ====================================================================== */
+
+const TASK1_POOL = [
+ {text:"¡Hola, Sara! Soy Pedro, el hermano de Laura. El sábado hacemos una comida en el jardín de casa para celebrar que mamá cumple sesenta años. ¿Puedes venir a las dos de la tarde? Trae algo de postre si quieres. ¡Nos vemos!",
+  q:"Pedro escribe a Sara para...", opts:["invitarla a una comida de cumpleaños.","pedirle que compre un regalo caro.","decirle que la fiesta es en un restaurante."], c:0},
+ {text:"SE VENDE bicicleta de montaña, poco usada, color verde. Cambio de frenos hace un mes. Precio: 90 euros, negociables. Interesados, llamar al 622 45 33 10 después de las 18:00.",
+  q:"Según el anuncio, la bicicleta...", opts:["es de color azul.","tiene los frenos nuevos.","cuesta exactamente 90 euros sin negociar."], c:1},
+ {text:"Buscamos camarero/a para los fines de semana en la cafetería Luna. Horario: sábados y domingos de 9:00 a 15:00. Se valora experiencia, pero no es imprescindible. Interesados, enviar currículum a luna.cafe@correo.com.",
+  q:"Este anuncio de trabajo...", opts:["exige varios años de experiencia.","es solo para los fines de semana.","pide enviar el currículum en persona."], c:1},
+ {text:"Diario de viaje, día 3: Hoy hemos llegado a un pueblo pequeño en la costa. El mar está muy tranquilo y las casas son blancas y azules. Por la noche vamos a cenar pescado fresco en un restaurante del puerto. ¡Qué lugar tan bonito!",
+  q:"La persona que escribe el diario...", opts:["está en un pueblo de la costa.","todavía no ha llegado a su destino.","va a cenar en su casa."], c:0},
+ {text:"Se busca gato negro y blanco llamado Mishi. Desapareció el domingo por la tarde cerca del parque Central. Es muy cariñoso y lleva un collar rojo. Si lo ves, llama al 611 22 33 44. ¡Muchas gracias!",
+  q:"Según el anuncio, el gato...", opts:["desapareció el lunes por la mañana.","lleva un collar de color rojo.","es un animal muy agresivo."], c:1},
+ {text:"¡Hola a todos! Este sábado abrimos una nueva librería en la calle Mayor, número 12. Para celebrarlo, todos los libros tendrán un veinte por ciento de descuento durante el primer fin de semana. Os esperamos de 10:00 a 21:00.",
+  q:"Este mensaje anuncia...", opts:["el cierre definitivo de una librería.","la apertura de una librería nueva.","un descuento solo para estudiantes."], c:1},
+ {text:"Marta, no voy a poder recogerte hoy en la estación porque tengo una reunión de trabajo que termina tarde. ¿Puedes coger un taxi? Te devuelvo el dinero esta noche. Perdona las molestias. Un beso, Elena.",
+  q:"Elena escribe este mensaje para...", opts:["decir que no puede ir a buscar a Marta.","pedirle a Marta que la lleve al trabajo.","cancelar una reunión de trabajo."], c:0},
+ {text:"Clases particulares de inglés para niños de 6 a 12 años. Profesora nativa con cinco años de experiencia. Grupos reducidos de máximo cuatro alumnos. Primera clase gratuita. Más información en el teléfono 655 12 34 56.",
+  q:"Según el anuncio, las clases...", opts:["son para adultos que trabajan.","tienen grupos de más de diez alumnos.","ofrecen la primera clase sin coste."], c:2},
+ {text:"Ayer fuimos al cine con los niños a ver la nueva película de dibujos animados. A ellos les encantó, sobre todo la música. Después cenamos pizza en casa y vimos fotos del verano pasado. Fue una tarde perfecta en familia.",
+  q:"Según el texto, la familia...", opts:["fue al cine y luego cenó en casa.","cenó en un restaurante después del cine.","vio una película de aventuras."], c:0},
+ {text:"AVISO: El próximo lunes cortaremos el agua en todo el edificio de 9:00 a 13:00 por trabajos de mantenimiento. Recomendamos guardar agua el domingo por la noche. Disculpen las molestias. La comunidad de vecinos.",
+  q:"Según el aviso, el lunes...", opts:["no habrá agua durante unas horas por la mañana.","el edificio estará cerrado todo el día.","los vecinos deben abandonar sus casas."], c:0}
+];
+
+const TASK2_POOL = [
+ {title:"Carta de Diego", text:"Querido Pablo:\n\n¿Cómo estás? Yo, la verdad, todavía un poco cansado, porque hace dos semanas que nos mudamos a Valencia y todavía tenemos cajas sin abrir por toda la casa. El piso nuevo es más pequeño que el de Zaragoza, pero tiene una terraza enorme donde ya he puesto varias plantas.\n\nLo que más me gusta de esta ciudad es que se puede ir a la playa en bicicleta en menos de veinte minutos. Los fines de semana, mi hermana Clara viene a visitarnos y aprovechamos para explorar los barrios del centro, que son preciosos, aunque siempre nos perdemos porque las calles son muy estrechas.\n\nPor otro lado, echo mucho de menos a mis compañeros de trabajo de Zaragoza. Aquí todavía no conozco a casi nadie, y algunos días me siento un poco solo. Menos mal que mi nuevo trabajo empieza la semana que viene y creo que allí conoceré a gente nueva.\n\nTe escribo también porque quería invitarte a visitarnos en verano. Tenemos una habitación libre y así podrías conocer la ciudad y, de paso, ayudarme a montar los muebles que todavía están sin abrir. ¡Prometo enseñarte los mejores restaurantes de pescado de la zona!\n\nCuéntame qué tal va todo por Zaragoza. Espero tu respuesta pronto.\n\nUn abrazo,\nDiego",
+  qs:[
+   {q:"Diego se ha mudado a Valencia hace...", opts:["dos meses.","dos semanas.","dos años."], c:1},
+   {q:"Según la carta, el piso nuevo...", opts:["es más grande que el anterior.","tiene una terraza grande.","está muy lejos de la playa."], c:1},
+   {q:"¿Quién visita a Diego los fines de semana?", opts:["Pablo.","Un compañero de trabajo.","Su hermana Clara."], c:2},
+   {q:"Diego dice que a veces se siente...", opts:["muy feliz por conocer a mucha gente.","un poco solo.","enfadado con sus vecinos."], c:1},
+   {q:"Diego invita a Pablo a...", opts:["visitarlo en verano.","mudarse con él a Valencia.","buscarle trabajo en Valencia."], c:0}
+  ]},
+ {title:"Blog de Laura sobre Rocky", text:"Hace un mes decidimos adoptar a Rocky, un perro mestizo de tres años que había pasado toda su vida en una protectora de animales. Al principio estaba muy nervioso: no quería comer delante de nosotros y se escondía debajo de la cama cada vez que sonaba el timbre.\n\nCon el paso de las semanas, sin embargo, todo ha cambiado muchísimo. Ahora Rocky duerme en el salón, juega con nuestros hijos en el parque y ya no tiene miedo de los ruidos fuertes, aunque sigue poniéndose un poco nervioso durante las tormentas.\n\nLo que más me sorprende es lo agradecido que parece estar. Cada mañana, cuando bajamos a desayunar, nos espera moviendo la cola en la puerta de la cocina.\n\nAdoptar un animal mayor tiene ventajas que mucha gente no conoce: ya no necesita tantos cuidados como un cachorro y, en nuestro caso, aprendió muy rápido las normas de la casa. Eso sí, requiere paciencia al principio, porque cada perro tiene su propia historia y su propio ritmo para adaptarse.\n\nSi estáis pensando en adoptar, os animo a visitar una protectora antes de comprar un animal en una tienda. Hay muchísimos perros y gatos esperando una segunda oportunidad, como la que le dimos a Rocky.",
+  qs:[
+   {q:"Rocky es un perro que...", opts:["tiene tres años y vivía en una protectora.","es un cachorro de dos meses.","vivía antes con otra familia."], c:0},
+   {q:"Al principio, Rocky...", opts:["comía tranquilamente delante de la familia.","se escondía cuando sonaba el timbre.","jugaba mucho con los niños."], c:1},
+   {q:"Actualmente, Rocky...", opts:["sigue teniendo miedo de todos los ruidos.","duerme en el salón y juega en el parque.","todavía no confía en la familia."], c:1},
+   {q:"Según el texto, adoptar un animal mayor...", opts:["siempre es peor que adoptar un cachorro.","no tiene ninguna ventaja.","tiene ventajas que mucha gente desconoce."], c:2},
+   {q:"La autora anima a los lectores a...", opts:["comprar animales en tiendas especializadas.","visitar una protectora antes de comprar un animal.","no tener mascotas en casa."], c:1}
+  ]},
+ {title:"Email de Sofía", text:"Hola, Andrea:\n\n¡Por fin tengo noticias interesantes! ¿Te acuerdas de que te comenté que quería apuntarme a un curso de cocina? Pues al final me decidí y ya llevo tres clases. Es un curso de cocina italiana que se imparte los martes y jueves por la tarde, en una escuela cerca de mi trabajo.\n\nEl profesor es un chico italiano que lleva quince años viviendo aquí y explica todo con muchísima paciencia. La primera clase aprendimos a hacer pasta fresca desde cero, y te aseguro que no es tan fácil como parece: mi primera lámina de pasta quedó tan gruesa que parecía más un plato que unos tallarines.\n\nEn la segunda clase preparamos una salsa de tomate tradicional, y en la última, risotto de champiñones. Lo que más me gusta es que, al final de cada clase, nos sentamos todos juntos a comer lo que hemos cocinado.\n\nEl curso dura ocho semanas en total, así que todavía me quedan cinco clases más. Cuando termine, me gustaría organizar una cena en casa para que pruebes todo lo que he aprendido.\n\n¿Y tú? ¿Sigues con las clases de baile? Un beso muy fuerte,\nSofía",
+  qs:[
+   {q:"El curso de Sofía es de...", opts:["cocina italiana.","cocina japonesa.","repostería."], c:0},
+   {q:"Las clases son...", opts:["los lunes y miércoles por la mañana.","los martes y jueves por la tarde.","todos los días de la semana."], c:1},
+   {q:"En la primera clase, Sofía...", opts:["aprendió a hacer risotto.","preparó una salsa de tomate.","aprendió a hacer pasta fresca."], c:2},
+   {q:"Según el texto, al final de cada clase...", opts:["todos comen juntos lo que han cocinado.","cada alumno se va a su casa rápidamente.","el profesor se lleva la comida a casa."], c:0},
+   {q:"Sofía quiere, cuando termine el curso...", opts:["dejar de cocinar durante un tiempo.","organizar una cena en casa para Andrea.","apuntarse a otro curso inmediatamente."], c:1}
+  ]}
+];
+
+const TASK3_POOL = [
+ {topic:"Tres personas hablan de un viaje que cambió su forma de ver las cosas.",
+  people:[
+   {name:"Marcos", text:"El viaje que más me marcó fue el que hice solo a Portugal cuando tenía veinte años. No conocía a nadie allí y, al principio, pasé bastante miedo, sobre todo la primera noche, porque me perdí buscando el albergue. Pero, después de esa primera noche complicada, todo cambió: conocí a un grupo de viajeros y terminamos recorriendo la costa juntos durante una semana. Aprendí que viajar solo no significa estar solo todo el tiempo."},
+   {name:"Elena", text:"Yo viajé a Japón con mi pareja hace dos años, y lo que más recuerdo es un problema que tuvimos el segundo día: perdimos el tren que debía llevarnos a Kioto porque no entendíamos bien el sistema de billetes automáticos. Al final, una señora mayor que estaba en la estación nos ayudó a comprar los billetes correctos y hasta nos acompañó hasta el andén. Ese pequeño gesto me hizo confiar mucho más en la amabilidad de la gente cuando viajas."},
+   {name:"Ismael", text:"Para mí, el viaje más especial fue una excursión de tres días a la montaña con mi hermano. No fue un viaje a otro país, simplemente cogimos la tienda de campaña y subimos a unos picos cerca de nuestro pueblo. Sin cobertura de móvil, sin prisas, hablamos más en esos tres días que en los últimos dos años. Desde entonces, intentamos repetir esa excursión cada verano."}
+  ],
+  qs:[
+   {q:"¿Quién viajó con un familiar?", c:"Ismael"},
+   {q:"¿Quién tuvo problemas con el transporte?", c:"Elena"},
+   {q:"¿Quién viajó fuera de Europa?", c:"Elena"},
+   {q:"¿Quién viajó solo al principio de su historia?", c:"Marcos"},
+   {q:"¿Quién recibió ayuda de una desconocida?", c:"Elena"},
+   {q:"¿Quién dice que el viaje le sirvió para hablar más con alguien?", c:"Ismael"},
+   {q:"¿Quién pasó miedo la primera noche de su viaje?", c:"Marcos"},
+   {q:"¿Quién repite el mismo viaje cada año?", c:"Ismael"}
+  ]},
+ {topic:"Tres personas hablan de un cambio de trabajo importante en su vida.",
+  people:[
+   {name:"Beatriz", text:"Después de diez años trabajando en un banco, decidí dejarlo todo para montar mi propia tienda de plantas. Al principio mi familia pensaba que estaba loca, porque tenía un sueldo fijo y decidí arriesgarme sin ninguna garantía. Los primeros meses fueron muy duros económicamente, pero ahora, dos años después, la tienda funciona bien y no me arrepiento de la decisión."},
+   {name:"Rodrigo", text:"Yo cambié de trabajo porque mi antiguo jefe nunca reconocía el esfuerzo del equipo y el ambiente se había vuelto muy tóxico. Encontrar un nuevo empleo no fue fácil, envié más de treinta currículums y solo me llamaron de tres sitios. Al final conseguí un puesto en una empresa más pequeña, con menos sueldo, pero donde me siento mucho más valorado."},
+   {name:"Nuria", text:"En mi caso, el cambio no fue una decisión mía, sino que la empresa cerró de repente y me quedé sin trabajo de un día para otro. Fue un golpe muy duro, porque llevaba allí desde que terminé la universidad. Sin embargo, ese cambio forzoso me obligó a formarme en algo nuevo, y ahora trabajo en un sector que jamás había imaginado antes."}
+  ],
+  qs:[
+   {q:"¿Quién perdió su trabajo sin haberlo decidido?", c:"Nuria"},
+   {q:"¿Quién montó su propio negocio?", c:"Beatriz"},
+   {q:"¿Quién dejó un trabajo con sueldo fijo?", c:"Beatriz"},
+   {q:"¿Quién cambió de trabajo por el mal ambiente laboral?", c:"Rodrigo"},
+   {q:"¿Quién envió muchos currículums antes de encontrar trabajo?", c:"Rodrigo"},
+   {q:"¿Quién tuvo que formarse en un sector nuevo?", c:"Nuria"},
+   {q:"¿A quién su familia no apoyó al principio de su decisión?", c:"Beatriz"},
+   {q:"¿Quién gana ahora menos dinero pero se siente más valorado?", c:"Rodrigo"}
+  ]},
+ {topic:"Tres personas hablan de una afición que practican desde hace años.",
+  people:[
+   {name:"Carla", text:"Empecé a tocar la guitarra a los ocho años porque mi abuelo tenía una en casa y siempre me dejaba tocarla cuando lo visitaba. Nunca fui a clases particulares, aprendí todo viendo vídeos en internet y practicando cada tarde. Ahora toco en un grupo con unos amigos y, de vez en cuando, damos pequeños conciertos en bares de la ciudad."},
+   {name:"David", text:"Mi afición es la fotografía de naturaleza, sobre todo de aves. Empecé casi por casualidad, cuando un amigo me prestó su cámara para un viaje. Desde entonces, me levanto muchos fines de semana antes del amanecer para ir a observar pájaros cerca de un río que hay junto a mi ciudad. Es una afición que exige mucha paciencia, porque a veces esperas horas para conseguir una sola foto buena."},
+   {name:"Marina", text:"Yo colecciono sellos desde que tenía doce años, cuando mi tío, que había viajado por todo el mundo, me regaló su colección. Sé que a mucha gente le parece una afición un poco anticuada, pero a mí me encanta investigar la historia de cada sello. Actualmente tengo más de dos mil sellos organizados por continentes."}
+  ],
+  qs:[
+   {q:"¿Quién aprendió de forma autodidacta viendo vídeos en internet?", c:"Carla"},
+   {q:"¿Quién necesita mucha paciencia para conseguir un buen resultado?", c:"David"},
+   {q:"¿A quién le regaló su tío el comienzo de su colección?", c:"Marina"},
+   {q:"¿Quién practica su afición cerca de un río?", c:"David"},
+   {q:"¿Quién toca en un grupo musical?", c:"Carla"},
+   {q:"¿Quién considera que su afición puede parecer anticuada?", c:"Marina"},
+   {q:"¿Quién se levanta antes del amanecer los fines de semana?", c:"David"},
+   {q:"¿Quién tiene más de dos mil piezas en su colección?", c:"Marina"}
+  ]}
+];
+
+const TASK4_POOL = [
+ {title:"El poder de las bibliotecas públicas",
+  parts:["Durante mucho tiempo, las bibliotecas se han considerado simplemente lugares donde pedir prestados libros en papel.","{{1}}","Actualmente, muchas de ellas ofrecen acceso a ordenadores, talleres de formación digital e incluso préstamo de películas y videojuegos.",
+  "Además de estos servicios, las bibliotecas cumplen una función social que a menudo se olvida.","{{2}}","Para muchas personas mayores que viven solas, acudir cada semana a la biblioteca se ha convertido en una de las pocas ocasiones de socializar fuera de casa.",
+  "Por otro lado, distintos estudios han demostrado que los niños que crecen cerca de una biblioteca y la visitan regularmente desarrollan antes el hábito de la lectura.","{{3}}","Por este motivo, muchos ayuntamientos organizan actividades infantiles semanales dentro de las propias bibliotecas.",
+  "En definitiva, aunque internet ha cambiado la forma en que accedemos a la información, las bibliotecas públicas siguen siendo espacios fundamentales para las comunidades.","{{4}}","Por eso, muchos expertos insisten en la importancia de seguir invirtiendo en ellas."],
+  fragments:[
+   "Sin embargo, esta imagen ha cambiado mucho en las últimas décadas.",
+   "Son, de hecho, uno de los pocos lugares públicos y gratuitos donde cualquier persona puede pasar horas sin tener que consumir nada.",
+   "Este hábito, además, suele mantenerse durante toda la vida adulta.",
+   "No solo ofrecen acceso gratuito a la cultura, sino que también fomentan la igualdad de oportunidades.",
+   "La mayoría de los usuarios prefieren, aun así, los libros en formato electrónico."
+  ], correct:[0,1,2,3]},
+ {title:"El auge del comercio de segunda mano",
+  parts:["En los últimos años, comprar y vender artículos de segunda mano ha dejado de ser una opción marginal para convertirse en una tendencia cada vez más extendida.","{{1}}","Aplicaciones móviles especializadas han facilitado enormemente este tipo de intercambios entre particulares.",
+  "Entre los motivos que explican este cambio, destaca la preocupación creciente por el medioambiente.","{{2}}","Alargar la vida útil de un objeto, en lugar de desecharlo, reduce de forma significativa la cantidad de residuos que generamos.",
+  "También influye, sin duda, el factor económico.","{{3}}","En un contexto de precios elevados, muchas familias han encontrado en el mercado de segunda mano una forma de ahorrar.",
+  "No obstante, este modelo de consumo también presenta ciertos retos.","{{4}}","Resulta más difícil garantizar la calidad de un producto que no se ha podido probar previamente."],
+  fragments:[
+   "Basta con echar un vistazo a las estadísticas de descargas de estas plataformas para comprobarlo.",
+   "Fabricar un producto nuevo consume, en la mayoría de los casos, muchos más recursos naturales que reutilizar uno ya existente.",
+   "Comprar de segunda mano permite acceder a artículos de buena calidad a un precio mucho más bajo.",
+   "La falta de garantía es, precisamente, una de las principales quejas de los usuarios.",
+   "Por el contrario, los productos nuevos siempre resultan más baratos a largo plazo."
+  ], correct:[0,1,2,3]},
+ {title:"El teletrabajo y las relaciones laborales",
+  parts:["Desde que el teletrabajo se generalizó, muchas empresas han tenido que replantearse la forma en que gestionan a sus equipos.","{{1}}","Ya no basta con controlar las horas que un empleado pasa frente al ordenador, sino que hay que centrarse en los resultados obtenidos.",
+  "Uno de los principales retos de esta modalidad es mantener la cohesión del equipo.","{{2}}","Por ello, muchas compañías organizan encuentros presenciales periódicos para reforzar los vínculos entre compañeros.",
+  "Asimismo, el teletrabajo ha modificado la manera en que se comunican los empleados entre sí.","{{3}}","Sin la posibilidad de resolver dudas cara a cara, muchas conversaciones que antes duraban un minuto ahora requieren varios correos.",
+  "A pesar de estos inconvenientes, la mayoría de los trabajadores que han probado el teletrabajo no están dispuestos a renunciar a él por completo.","{{4}}","Por ese motivo, el modelo híbrido se ha convertido en la opción preferida por muchos."],
+  fragments:[
+   "Este cambio de mentalidad no siempre resulta sencillo para los responsables de equipo.",
+   "Sin encuentros informales junto a la máquina de café, resulta más difícil crear un buen ambiente de trabajo.",
+   "Las herramientas de mensajería instantánea se han convertido en el principal canal de contacto diario.",
+   "Valoran especialmente la flexibilidad de horarios y el tiempo que ahorran al no tener que desplazarse.",
+   "En cambio, casi todos prefieren volver a trabajar exclusivamente desde la oficina."
+  ], correct:[0,1,2,3]}
+];
+
+const TASK5_POOL = [
+ {title:"La gentrificación de los centros urbanos",
+  parts:["En las últimas dos décadas, numerosas ciudades europeas ", {opts:["han experimentado","experimentaron","experimentarán"], c:0}, " un proceso de transformación en sus centros históricos conocido como gentrificación. Este fenómeno consiste en la llegada de población con mayor poder adquisitivo a barrios que, ",
+  {opts:["hasta entonces","desde entonces","aunque"], c:0}, " habían estado habitados principalmente por familias de rentas bajas.\n\nA medida que suben los precios de la vivienda, muchos vecinos se ven obligados ",
+  {opts:["a","de","en"], c:0}, " trasladarse a zonas periféricas, ",
+  {opts:["donde","que","cuya"], c:0}, " el coste de la vida resulta más asequible. ",
+  {opts:["Pese a","Debido a","Gracias a"], c:0}, " que este proceso suele ir acompañado de mejoras urbanísticas evidentes, son precisamente esas mejoras las que terminan expulsando a la población original.\n\nAlgunos ayuntamientos han empezado a poner en marcha medidas ",
+  {opts:["destinadas a","destinadas de","destinadas para"], c:0}, " frenar este fenómeno."]},
+ {title:"El debate sobre la semana laboral de cuatro días",
+  parts:["Cada vez son más las empresas que ", {opts:["se plantean","se plantearán","se habían planteado"], c:0}, " reducir la semana laboral de cinco a cuatro días, manteniendo el mismo salario. Los defensores de esta medida sostienen que, ",
+  {opts:["siempre que","a pesar de","en cuanto"], c:0}, " se organice bien el trabajo, la productividad no tiene por qué verse afectada negativamente.\n\nDe hecho, varios estudios piloto ",
+  {opts:["han demostrado","demostrarían","demostraban"], c:0}, " que muchos empleados rinden lo mismo, o incluso más, ",
+  {opts:["en","con","por"], c:0}, " menos horas, gracias a una mayor motivación.\n\nNo obstante, hay sectores, ",
+  {opts:["como","como que","según"], c:0}, " la sanidad, en los que aplicar este modelo resulta mucho más complicado. ",
+  {opts:["A no ser que","Siempre y cuando","Con tal de que"], c:0}, " se contrate a más personal, reducir la jornada en estos ámbitos podría afectar a la calidad del servicio."]},
+ {title:"La inteligencia emocional en el entorno laboral",
+  parts:["Durante décadas, las empresas han priorizado casi exclusivamente las competencias técnicas ", {opts:["a la hora de","a pesar de","en lugar de"], c:0}, " contratar y promocionar a sus empleados. Sin embargo, ",
+  {opts:["cada vez más","cada vez menos","tan pronto como"], c:0}, " organizaciones han empezado a valorar también la inteligencia emocional.\n\nUn buen líder no es necesariamente ",
+  {opts:["quien","cuyo","cuando"], c:0}, " mejor domina su área técnica, sino ",
+  {opts:["quien","cuyo","donde"], c:0}, " sabe gestionar las emociones propias y ajenas en situaciones de estrés. ",
+  {opts:["Cuanto más","Tan pronto como","A pesar de que"], c:0}, " desarrollada está esta habilidad en un equipo, menor suele ser la rotación de personal.\n\nPor este motivo, numerosas empresas ",
+  {opts:["han empezado a","habían empezado a","empezarán a"], c:0}, " incluir formación en inteligencia emocional en sus programas."]}
+];
+
+/* ======================================================================
+   METADATOS DE TAREAS
+   ====================================================================== */
+const TASK_META = {
+ 1:{name:"Tarea 1 · Textos breves", level:"a1", desc:"5 textos breves con una pregunta de selección múltiple cada uno.", count:5},
+ 2:{name:"Tarea 2 · Texto extenso", level:"a2", desc:"1 carta o email largo con 5 preguntas de selección múltiple.", count:5},
+ 3:{name:"Tarea 3 · Relacionar testimonios", level:"b1", desc:"3 personas hablan de un mismo tema; relacione cada pregunta con la persona correcta.", count:8},
+ 4:{name:"Tarea 4 · Huecos en el texto", level:"b2", desc:"Un texto con 4 huecos; elija el fragmento que completa cada uno.", count:4},
+ 5:{name:"Tarea 5 · Huecos gramaticales", level:"c1", desc:"Un texto con huecos de gramática y léxico fino; elija la opción correcta.", count:6}
+};
+
+/* ======================================================================
+   ESTADO / PERSISTENCIA
+   ====================================================================== */
+const Store = {
+  get(key, def){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }catch(e){ return def; } },
+  set(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+};
+let state = {
+  theme: Store.get('siele_read_theme','light'),
+  history: Store.get('siele_read_history', []),
+  used: Store.get('siele_read_used', {t1:[], t2:[], t3:[], t4:[], t5:[]})
+};
+function persist(){ Store.set('siele_read_history', state.history); Store.set('siele_read_used', state.used); }
+
+const session = { examMode:null, fullQueue:[], fullIndex:0, fullResults:[], clockInterval:null, clockRemaining:0 };
+
+/* ======================================================================
+   UTILIDADES
+   ====================================================================== */
+function escapeHtml(s){ return (s==null?'':String(s)).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function nl2br(s){ return escapeHtml(s).replace(/\n/g,'<br>'); }
+function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function formatClock(sec){ sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec/60); const s = sec%60; return (m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
+
+function pickUnused(pool, key, count){
+  count = count || 1;
+  let used = state.used[key] || [];
+  let available = pool.map((_,i)=>i).filter(i=>used.indexOf(i)===-1);
+  if(available.length < count){ used = []; available = pool.map((_,i)=>i); }
+  const chosenIdx = shuffle(available).slice(0, count);
+  state.used[key] = used.concat(chosenIdx);
+  persist();
+  return chosenIdx.map(i=>pool[i]);
+}
+
+function cefrFromPct(pct){
+  if(pct<26) return 'A1';
+  if(pct<47) return 'A2';
+  if(pct<71) return 'B1';
+  if(pct<87) return 'B2';
+  return 'C1';
+}
+
+/* ======================================================================
+   RELOJ (solo examen completo: 60 min compartidos)
+   ====================================================================== */
+function startExamClock(seconds){
+  stopExamClock();
+  session.clockRemaining = seconds;
+  updateClockUI();
+  session.clockInterval = setInterval(()=>{
+    session.clockRemaining--;
+    updateClockUI();
+    if(session.clockRemaining<=0){
+      stopExamClock();
+      forceFinishCurrentTask();
+    }
+  },1000);
+}
+function stopExamClock(){ if(session.clockInterval){ clearInterval(session.clockInterval); session.clockInterval=null; } }
+function updateClockUI(){
+  const el = document.getElementById('clockDisplay');
+  if(!el) return;
+  el.textContent = '⏱ '+formatClock(session.clockRemaining);
+  el.classList.toggle('low', session.clockRemaining<300);
+}
+function forceFinishCurrentTask(){
+  if(Runner.current && Runner.current.finish) Runner.current.finish(true);
+}
+
+/* ======================================================================
+   NAVEGACIÓN
+   ====================================================================== */
+function goScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById('screen-'+name);
+  if(el) el.classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
+  if(name==='home') renderHome();
+  if(name==='taskSelect') renderTaskSelect();
+  if(name==='history') renderHistory();
+  if(name==='stats') renderStats();
+  window.scrollTo(0,0);
+}
+function toggleTheme(){
+  state.theme = state.theme==='light' ? 'dark' : 'light';
+  Store.set('siele_read_theme', state.theme);
+  applyTheme();
+}
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.getElementById('themeBtn').textContent = state.theme==='light' ? '🌙' : '☀️';
+}
+
+function renderHome(){
+  const total = state.history.length;
+  const avgPct = total ? Math.round(state.history.reduce((s,h)=>s+h.pct,0)/total) : 0;
+  const cefrOrder = {A1:1,A2:2,B1:3,B2:4,C1:5};
+  const avgLevelIdx = total ? Math.round(state.history.reduce((s,h)=>s+cefrOrder[h.cefr],0)/total) : 0;
+  const avgLevel = avgLevelIdx ? Object.keys(cefrOrder).find(k=>cefrOrder[k]===avgLevelIdx) : '—';
+  document.getElementById('homeStats').innerHTML =
+    '<div class="stat-box"><div class="num">'+total+'</div><div class="lbl">Prácticas completadas</div></div>'
+   +'<div class="stat-box"><div class="num">'+avgPct+'%</div><div class="lbl">Acierto medio</div></div>'
+   +'<div class="stat-box"><div class="num">'+avgLevel+'</div><div class="lbl">Nivel medio estimado</div></div>';
+}
+
+function renderTaskSelect(){
+  let html = '';
+  for(let i=1;i<=5;i++){
+    const m = TASK_META[i];
+    html += '<div class="task-card">'
+      + '<span class="level-badge '+m.level+'">'+m.level.toUpperCase()+'</span>'
+      + '<h3>'+m.name+'</h3><p>'+m.desc+'</p>'
+      + '<div class="exam-sub">'+m.count+' ítems</div>'
+      + '<button class="btn btn-solid" onclick="startSingleTask('+i+')">Practicar</button>'
+      + '</div>';
+  }
+  document.getElementById('taskGrid').innerHTML = html;
+}
+
+function startFullExam(){
+  session.examMode='full'; session.fullQueue=[1,2,3,4,5]; session.fullIndex=0; session.fullResults=[];
+  startExamClock(3600);
+  beginTask(session.fullQueue[0]);
+}
+function startRandomExam(){
+  session.examMode='random'; session.fullQueue=[]; session.fullIndex=0;
+  stopExamClock();
+  beginTask(1+Math.floor(Math.random()*5));
+}
+function startSingleTask(id){
+  session.examMode='single'; session.fullQueue=[]; session.fullIndex=0;
+  stopExamClock();
+  beginTask(id);
+}
+function exitExam(){ stopExamClock(); goScreen('home'); }
+
+function renderProgressSteps(){
+  const el = document.getElementById('progressSteps');
+  if(session.examMode!=='full'){ el.innerHTML=''; return; }
+  let html='';
+  for(let i=1;i<=5;i++){
+    let cls='';
+    if(i < session.fullIndex+1) cls='done';
+    else if(i === session.fullIndex+1) cls='current';
+    html += '<div class="progress-step '+cls+'">'+i+'</div>';
+  }
+  el.innerHTML = html;
+}
+
+function beginTask(id){
+  session.currentTaskId = id;
+  goScreen('exam');
+  document.getElementById('examTitle').textContent = TASK_META[id].name;
+  document.getElementById('examSub').textContent = 'Nivel '+TASK_META[id].level.toUpperCase()+' · '+TASK_META[id].desc;
+  renderProgressSteps();
+  document.getElementById('clockDisplay').classList.toggle('hidden', session.examMode!=='full');
+  if(id===1) Runner.current = Task1;
+  if(id===2) Runner.current = Task2;
+  if(id===3) Runner.current = Task3;
+  if(id===4) Runner.current = Task4;
+  if(id===5) Runner.current = Task5;
+  Runner.current.start();
+}
+
+const Runner = { current:null };
+
+function nextAfterTask(){
+  if(session.examMode==='full'){
+    session.fullIndex++;
+    if(session.fullIndex < session.fullQueue.length){
+      beginTask(session.fullQueue[session.fullIndex]);
+    } else {
+      stopExamClock();
+      renderFullSummary(); goScreen('fullSummary');
+    }
+  } else {
+    goScreen('taskSelect');
+  }
+}
+
+/* ======================================================================
+   TAREA 1 — Selección múltiple (textos breves)
+   ====================================================================== */
+const Task1 = {
+  items:[], answers:[],
+  start(){
+    this.items = pickUnused(TASK1_POOL, 't1', 5);
+    this.answers = new Array(this.items.length).fill(null);
+    this.render();
+  },
+  render(){
+    let html = '<div class="instruction-box">Lea estos cinco textos breves. Elija la opción adecuada en cada caso.</div>';
+    this.items.forEach((it,i)=>{
+      html += '<div class="q-block"><div class="mini-text">'+escapeHtml(it.text)+'</div>';
+      html += '<div class="q-text">'+(i+1)+'. '+escapeHtml(it.q)+'</div><div class="opt-list">';
+      it.opts.forEach((o,j)=>{
+        html += '<label class="opt-item"><input type="radio" name="t1q'+i+'" value="'+j+'" onchange="Task1.select('+i+','+j+')"> <span>'+escapeHtml(o)+'</span></label>';
+      });
+      html += '</div></div>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task1.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  select(i,j){ this.answers[i]=j; },
+  finish(forced){
+    const results = this.items.map((it,i)=>({q:it.q, opts:it.opts, correct:it.c, given:this.answers[i], contextText:it.text}));
+    const okCount = results.filter(r=>r.given===r.correct).length;
+    submitTaskResult(1, TASK_META[1].name, results, okCount, this.items.length);
+  }
+};
+
+/* ======================================================================
+   TAREA 2 — Texto extenso + 5 preguntas
+   ====================================================================== */
+const Task2 = {
+  item:null, answers:[],
+  start(){
+    this.item = pickUnused(TASK2_POOL, 't2', 1)[0];
+    this.answers = new Array(this.item.qs.length).fill(null);
+    this.render();
+  },
+  render(){
+    let html = '<div class="instruction-box">Lea este texto. Elija la opción correcta en cada caso.</div>';
+    html += '<div class="reading-text">'+nl2br(this.item.text)+'</div>';
+    this.item.qs.forEach((q,i)=>{
+      html += '<div class="q-block"><div class="q-text">'+(i+1)+'. '+escapeHtml(q.q)+'</div><div class="opt-list">';
+      q.opts.forEach((o,j)=>{
+        html += '<label class="opt-item"><input type="radio" name="t2q'+i+'" value="'+j+'" onchange="Task2.select('+i+','+j+')"> <span>'+escapeHtml(o)+'</span></label>';
+      });
+      html += '</div></div>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task2.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  select(i,j){ this.answers[i]=j; },
+  finish(forced){
+    const results = this.item.qs.map((q,i)=>({q:q.q, opts:q.opts, correct:q.c, given:this.answers[i]}));
+    const okCount = results.filter(r=>r.given===r.correct).length;
+    submitTaskResult(2, TASK_META[2].name, results, okCount, this.item.qs.length);
+  }
+};
+
+/* ======================================================================
+   TAREA 3 — Relacionar testimonios
+   ====================================================================== */
+const Task3 = {
+  item:null, answers:[],
+  start(){
+    this.item = pickUnused(TASK3_POOL, 't3', 1)[0];
+    this.answers = new Array(this.item.qs.length).fill('');
+    this.render();
+  },
+  render(){
+    let html = '<div class="instruction-box">'+escapeHtml(this.item.topic)+' Relacione cada pregunta con la persona correspondiente.</div>';
+    this.item.people.forEach(p=>{
+      html += '<div class="mini-text"><b>'+escapeHtml(p.name)+':</b> '+escapeHtml(p.text)+'</div>';
+    });
+    const names = this.item.people.map(p=>p.name);
+    this.item.qs.forEach((q,i)=>{
+      html += '<div class="q-block"><div class="q-text">'+(i+1)+'. '+escapeHtml(q.q)+'</div>';
+      html += '<select class="match-select" onchange="Task3.select('+i+',this.value)"><option value="">— Elija una persona —</option>';
+      names.forEach(n=>{ html += '<option value="'+escapeHtml(n)+'">'+escapeHtml(n)+'</option>'; });
+      html += '</select></div>';
+    });
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task3.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  select(i,v){ this.answers[i]=v; },
+  finish(forced){
+    const results = this.item.qs.map((q,i)=>({q:q.q, opts:this.item.people.map(p=>p.name), correct:q.c, given:this.answers[i], isMatch:true}));
+    const okCount = results.filter(r=>r.given===r.correct).length;
+    submitTaskResult(3, TASK_META[3].name, results, okCount, this.item.qs.length);
+  }
+};
+
+/* ======================================================================
+   TAREA 4 — Huecos con fragmentos (5 opciones, 4 huecos)
+   ====================================================================== */
+const Task4 = {
+  item:null, order:[], answers:{},
+  start(){
+    this.item = pickUnused(TASK4_POOL, 't4', 1)[0];
+    this.order = shuffle(this.item.fragments.map((f,i)=>i));
+    this.answers = {1:null,2:null,3:null,4:null};
+    this.render();
+  },
+  render(){
+    let html = '<div class="instruction-box">Lea el texto. En cada uno faltan cuatro fragmentos. Elija el correcto en cada caso (sobra uno).</div>';
+    let body = '<div class="reading-text">';
+    this.item.parts.forEach(p=>{
+      const m = /^\{\{(\d)\}\}$/.exec(p);
+      if(m){
+        const gapNum = m[1];
+        body += ' <select class="match-select" style="display:inline-block;width:auto;min-width:220px;" onchange="Task4.select('+gapNum+',this.value)"><option value="">— Elija —</option>';
+        this.order.forEach(idx=>{ body += '<option value="'+idx+'">'+escapeHtml(this.item.fragments[idx])+'</option>'; });
+        body += '</select> ';
+      } else {
+        body += escapeHtml(p)+' ';
+      }
+    });
+    body += '</div>';
+    html += body;
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task4.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  select(gapNum, val){ this.answers[gapNum] = val===''? null : Number(val); },
+  finish(forced){
+    const results = [1,2,3,4].map(g=>({
+      q:'Hueco '+g,
+      opts: this.order.map(i=>this.item.fragments[i]),
+      correctText: this.item.fragments[this.item.correct[g-1]],
+      givenText: this.answers[g]!=null ? this.item.fragments[this.answers[g]] : null,
+      ok: this.answers[g]===this.item.correct[g-1]
+    }));
+    const okCount = results.filter(r=>r.ok).length;
+    submitTaskResult(4, TASK_META[4].name, results, okCount, 4, true);
+  }
+};
+
+/* ======================================================================
+   TAREA 5 — Huecos gramaticales (cloze, opción múltiple inline)
+   ====================================================================== */
+const Task5 = {
+  item:null, gaps:[], answers:[],
+  start(){
+    this.item = pickUnused(TASK5_POOL, 't5', 1)[0];
+    this.gaps = this.item.parts.filter(p=>typeof p==='object');
+    this.answers = new Array(this.gaps.length).fill(null);
+    this.gapOrderOptions = this.gaps.map(g=>shuffle(g.opts.map((o,i)=>({text:o, isCorrect:i===g.c}))));
+    this.render();
+  },
+  render(){
+    let html = '<div class="instruction-box">Lea el texto. En cada hueco, elija la opción correcta.</div>';
+    let body = '<div class="reading-text">';
+    let gapIdx = 0;
+    this.item.parts.forEach(p=>{
+      if(typeof p === 'object'){
+        const myIdx = gapIdx;
+        body += '<select class="match-select" style="display:inline-block;width:auto;" onchange="Task5.select('+myIdx+',this.value)"><option value="">—</option>';
+        this.gapOrderOptions[myIdx].forEach((o,oi)=>{ body += '<option value="'+oi+'">'+escapeHtml(o.text)+'</option>'; });
+        body += '</select>';
+        gapIdx++;
+      } else {
+        body += nl2br(p);
+      }
+    });
+    body += '</div>';
+    html += body;
+    html += '<div class="control-row"><button class="btn btn-ok" onclick="Task5.finish(false)">Corregir</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+  },
+  select(i,v){ this.answers[i] = v===''? null : Number(v); },
+  finish(forced){
+    const results = this.gaps.map((g,i)=>{
+      const options = this.gapOrderOptions[i];
+      const given = this.answers[i];
+      const givenText = given!=null ? options[given].text : null;
+      const correctOpt = options.find(o=>o.isCorrect);
+      return {q:'Hueco '+(i+1), opts:options.map(o=>o.text), correctText:correctOpt.text, givenText, ok: given!=null && options[given].isCorrect};
+    });
+    const okCount = results.filter(r=>r.ok).length;
+    submitTaskResult(5, TASK_META[5].name, results, okCount, this.gaps.length, true);
+  }
+};
+
+/* ======================================================================
+   RESULTADOS / CORRECCIÓN
+   ====================================================================== */
+function submitTaskResult(taskId, taskName, results, okCount, total, isCustomResults){
+  const pct = Math.round(okCount/total*100);
+  const cefr = cefrFromPct(pct);
+  const entry = {date:new Date().toISOString(), taskId, taskName, okCount, total, pct, cefr};
+  state.history.push(entry);
+  persist();
+
+  if(session.examMode==='full'){ session.fullResults.push(entry); }
+
+  renderCorrection(taskId, taskName, results, okCount, total, pct, cefr, isCustomResults);
+  goScreen('correction');
+}
+
+function renderCorrection(taskId, taskName, results, okCount, total, pct, cefr, isCustom){
+  let html = '<div class="card">';
+  html += '<div class="exam-sub">'+escapeHtml(taskName)+'</div><h2>Resultado</h2>';
+  html += '<div class="score-hero"><div class="score-circle"><div class="big">'+okCount+'/'+total+'</div><div class="small">correctas</div></div>'
+    + '<div><div class="cefr-pill">Nivel estimado: '+cefr+'</div><p style="margin-top:8px;">Acierto: <b>'+pct+'%</b></p></div></div>';
+
+  html += '<div style="margin-top:18px;"><h4>Revisión ítem por ítem</h4>';
+  results.forEach((r,i)=>{
+    let ok, givenLabel, correctLabel;
+    if(isCustom){
+      ok = r.ok;
+      givenLabel = r.givenText!=null ? r.givenText : '(sin respuesta)';
+      correctLabel = r.correctText;
+    } else if(r.isMatch){
+      ok = r.given === r.correct;
+      givenLabel = r.given || '(sin respuesta)';
+      correctLabel = r.correct;
+    } else {
+      ok = r.given === r.correct;
+      givenLabel = r.given!=null ? r.opts[r.given] : '(sin respuesta)';
+      correctLabel = r.opts[r.correct];
+    }
+    html += '<div class="review-item '+(ok?'ok':'bad')+'"><div class="rq">'+(i+1)+'. '+escapeHtml(r.q)+'</div>'
+      + '<div class="ra">Su respuesta: '+escapeHtml(givenLabel)+(ok?' ✅':' ❌')+'</div>'
+      + (ok?'':'<div class="ra">Respuesta correcta: <b>'+escapeHtml(correctLabel)+'</b></div>')
+      + '</div>';
+  });
+  html += '</div>';
+
+  html += '<div class="control-row" style="margin-top:20px;">';
+  if(session.examMode==='full'){
+    html += '<button class="btn btn-primary" onclick="nextAfterTask()">Siguiente tarea →</button>';
+  } else if(session.examMode==='random'){
+    html += '<button class="btn btn-primary" onclick="startRandomExam()">🎲 Otra tarea aleatoria</button>';
+    html += '<button class="btn btn-ghost" onclick="goScreen(\'home\')">Volver al inicio</button>';
+  } else {
+    html += '<button class="btn btn-primary" onclick="goScreen(\'taskSelect\')">Elegir otra tarea</button>';
+    html += '<button class="btn btn-ghost" onclick="goScreen(\'home\')">Volver al inicio</button>';
+  }
+  html += '</div></div>';
+  document.getElementById('correctionBody').innerHTML = html;
+}
+
+/* ======================================================================
+   RESUMEN EXAMEN COMPLETO
+   ====================================================================== */
+function renderFullSummary(){
+  const totalOk = session.fullResults.reduce((s,r)=>s+r.okCount,0);
+  const totalItems = session.fullResults.reduce((s,r)=>s+r.total,0);
+  const pct = totalItems ? Math.round(totalOk/totalItems*100) : 0;
+  const cefr = cefrFromPct(pct);
+  const score250 = Math.round(pct/100*250);
+  let html = '<div class="card"><h2>🎓 Resultado de la Prueba 1 completa</h2>';
+  html += '<div class="score-hero"><div class="score-circle"><div class="big">'+cefr+'</div><div class="small">nivel lector</div></div>'
+    + '<div><p>'+totalOk+' de '+totalItems+' ítems correctos ('+pct+'%). Puntuación estimada: <b>'+score250+' / 250</b>.</p></div></div>';
+  html += '<table><tr><th>Tarea</th><th>Correctas</th><th>Nivel</th></tr>';
+  session.fullResults.forEach(r=>{ html += '<tr><td>'+escapeHtml(r.taskName)+'</td><td>'+r.okCount+'/'+r.total+'</td><td>'+r.cefr+'</td></tr>'; });
+  html += '</table>';
+  html += '<div class="control-row" style="margin-top:16px;"><button class="btn btn-primary" onclick="goScreen(\'home\')">Volver al inicio</button><button class="btn btn-ghost" onclick="goScreen(\'history\')">Ver historial</button></div>';
+  html += '</div>';
+  document.getElementById('summaryBody').innerHTML = html;
+}
+
+/* ======================================================================
+   HISTORIAL / ESTADÍSTICAS
+   ====================================================================== */
+function renderHistory(){
+  const el = document.getElementById('historyBody');
+  if(state.history.length===0){ el.innerHTML = '<div class="empty-state">Aún no has completado ninguna práctica.</div>'; return; }
+  let html = '<table><tr><th>Fecha</th><th>Tarea</th><th>Aciertos</th><th>%</th><th>Nivel</th></tr>';
+  state.history.slice().reverse().forEach(h=>{
+    html += '<tr><td>'+new Date(h.date).toLocaleString()+'</td><td>'+escapeHtml(h.taskName)+'</td><td>'+h.okCount+'/'+h.total+'</td><td>'+h.pct+'%</td><td>'+h.cefr+'</td></tr>';
+  });
+  html += '</table>';
+  el.innerHTML = html;
+}
+function renderStats(){
+  const el = document.getElementById('statsBody');
+  if(state.history.length===0){ el.innerHTML = '<div class="empty-state">Todavía no hay datos suficientes.</div>'; return; }
+  let html = '';
+  for(let i=1;i<=5;i++){
+    const rows = state.history.filter(h=>h.taskId===i);
+    if(rows.length===0) continue;
+    const avgPct = Math.round(rows.reduce((s,r)=>s+r.pct,0)/rows.length);
+    html += '<div class="bar-row"><div style="width:220px;font-size:.85rem">'+TASK_META[i].name+'</div><div class="bar-track"><div class="bar-fill" style="width:'+avgPct+'%"></div></div><div style="width:50px;text-align:right;font-weight:800">'+avgPct+'%</div></div>';
+  }
+  if(!html) html = '<div class="empty-state">Todavía no hay datos suficientes.</div>';
+  el.innerHTML = html;
+}
+
+/* ======================================================================
+   INICIALIZACIÓN
+   ====================================================================== */
+function init(){
+  applyTheme();
+  goScreen('home');
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>

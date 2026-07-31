@@ -1,0 +1,1821 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador SIELE — Expresión e Interacción Orales</title>
+<style>
+:root, [data-theme="light"]{
+  --bg:#f6f3ec; --surface:#ffffff; --surface2:#fbf8f2; --text:#2a2620; --muted:#6b6357;
+  --primary:#7c3aed; --primary-ink:#ffffff; --accent:#6d28d9; --accent2:#6d28d9;
+  --border:#e6ddcb; --shadow:0 2px 10px rgba(60,45,25,.08);
+  --ok:#2f7a4f; --warn:#a97a1f; --bad:#b23b3b; --chip:#f0eafd;
+}
+[data-theme="dark"]{
+  --bg:#181510; --surface:#221e18; --surface2:#2a251d; --text:#f1ead9; --muted:#b9ae98;
+  --primary:#c4b5fd; --primary-ink:#1a1220; --accent:#a78bfa; --accent2:#a78bfa;
+  --border:#3b3327; --shadow:0 2px 12px rgba(0,0,0,.5);
+  --ok:#6fd58f; --warn:#e5bc5f; --bad:#e88080; --chip:#2a2233;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  line-height:1.55; min-height:100vh;
+}
+button{font-family:inherit; cursor:pointer;}
+h1,h2,h3,h4{margin:0 0 10px; font-weight:700;}
+p{margin:0 0 12px;}
+.hidden{display:none !important;}
+
+/* ===== Top bar ===== */
+.topbar{
+  position:sticky; top:0; z-index:50; display:flex; align-items:center; justify-content:space-between;
+  gap:10px; padding:12px 20px; background:var(--surface); border-bottom:1px solid var(--border);
+  flex-wrap:wrap;
+}
+.brand{font-size:1.15rem; font-weight:800; display:flex; align-items:center; gap:8px;}
+.brand span{font-weight:400; color:var(--muted); font-size:.85rem;}
+.nav{display:flex; gap:6px; flex-wrap:wrap;}
+.nav button{
+  background:transparent; border:1px solid transparent; color:var(--muted); padding:7px 12px;
+  border-radius:8px; font-size:.88rem; font-weight:600;
+}
+.nav button:hover{background:var(--chip); color:var(--text);}
+.nav button.active{background:var(--primary); color:var(--primary-ink);}
+.topbar-actions{display:flex; gap:8px;}
+.icon-btn{
+  background:var(--surface2); border:1px solid var(--border); border-radius:8px; width:38px; height:38px;
+  font-size:1rem; display:flex; align-items:center; justify-content:center;
+}
+.icon-btn:hover{border-color:var(--primary);}
+
+/* ===== Layout ===== */
+main{max-width:960px; margin:0 auto; padding:22px 16px 70px;}
+.screen{display:none;}
+.screen.active{display:block; animation:fade .25s ease;}
+@keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+.card{background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:22px; box-shadow:var(--shadow);}
+.card + .card{margin-top:16px;}
+
+/* ===== Home ===== */
+.hero{
+  background:linear-gradient(135deg, var(--primary), var(--accent2));
+  color:#fff; border-radius:16px; padding:34px 26px; text-align:center; margin-bottom:22px;
+}
+.hero h1{font-size:1.7rem; margin-bottom:6px;}
+.hero p{color:rgba(255,255,255,.9); max-width:640px; margin:0 auto 4px;}
+.cta-row{display:flex; gap:12px; flex-wrap:wrap; justify-content:center; margin-top:18px;}
+.btn{
+  border:none; border-radius:10px; padding:12px 20px; font-weight:700; font-size:.95rem;
+  display:inline-flex; align-items:center; gap:8px; transition:transform .12s ease;
+}
+.btn:active{transform:scale(.97);}
+.btn-primary{background:#fff; color:var(--primary);}
+.btn-outline{background:rgba(255,255,255,.12); color:#fff; border:1px solid rgba(255,255,255,.6);}
+.btn-solid{background:var(--primary); color:var(--primary-ink);}
+.btn-ghost{background:var(--chip); color:var(--text);}
+.btn-ok{background:var(--ok); color:#fff;}
+.btn:disabled{opacity:.45; cursor:not-allowed;}
+
+.stat-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:18px;}
+.stat-box{background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:16px; text-align:center;}
+.stat-box .num{font-size:1.6rem; font-weight:800; color:var(--primary);}
+.stat-box .lbl{font-size:.78rem; color:var(--muted);}
+
+.disclaimer{font-size:.8rem; color:var(--muted); background:var(--surface2); border:1px dashed var(--border); border-radius:10px; padding:10px 14px; margin-top:10px;}
+
+/* ===== Task cards ===== */
+.task-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:14px;}
+.task-card{
+  background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px;
+  display:flex; flex-direction:column; gap:8px; box-shadow:var(--shadow);
+}
+.level-badge{
+  display:inline-block; padding:3px 10px; border-radius:20px; font-size:.72rem; font-weight:800;
+  background:var(--chip); color:var(--accent2); width:max-content;
+}
+.level-badge.a1{background:#dff0d8; color:#3c763d;}
+.level-badge.a2{background:#d9edf7; color:#31708f;}
+.level-badge.b1{background:#fcf8e3; color:#8a6d3b;}
+.level-badge.b2{background:#fde3d0; color:#a8442e;}
+.level-badge.c1{background:#e6d9f2; color:#5b3a8a;}
+[data-theme="dark"] .level-badge.a1{background:#22331f; color:#8fd18a;}
+[data-theme="dark"] .level-badge.a2{background:#1c2c33; color:#8fc7e0;}
+[data-theme="dark"] .level-badge.b1{background:#332c1a; color:#e0c878;}
+[data-theme="dark"] .level-badge.b2{background:#3a251c; color:#e2a07f;}
+[data-theme="dark"] .level-badge.c1{background:#2c2233; color:#c9a6e6;}
+
+.task-card h3{font-size:1.05rem; margin-bottom:2px;}
+.task-card p{font-size:.87rem; color:var(--muted); flex:1;}
+
+/* ===== Exam header ===== */
+.exam-header{
+  display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;
+  background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 18px; margin-bottom:16px;
+}
+.exam-title{font-weight:800; font-size:1.05rem;}
+.exam-sub{font-size:.8rem; color:var(--muted); font-weight:500;}
+.back-btn{background:var(--chip); border:none; border-radius:8px; padding:8px 12px; font-weight:700; color:var(--text); font-size:.85rem;}
+.progress-steps{display:flex; gap:6px;}
+.progress-step{
+  width:26px; height:26px; border-radius:50%; background:var(--chip); color:var(--muted);
+  display:flex; align-items:center; justify-content:center; font-size:.78rem; font-weight:800;
+}
+.progress-step.current{background:var(--primary); color:var(--primary-ink);}
+.progress-step.done{background:var(--ok); color:#fff;}
+
+.timer-wrap{display:flex; align-items:center; gap:10px;}
+.timer-ring{
+  --pct:100; width:56px; height:56px; border-radius:50%; position:relative;
+  background:conic-gradient(var(--primary) calc(var(--pct)*1%), var(--border) 0);
+  display:flex; align-items:center; justify-content:center;
+}
+.timer-ring::after{content:""; position:absolute; inset:5px; background:var(--surface); border-radius:50%;}
+.timer-ring span{position:relative; z-index:2; font-size:.78rem; font-weight:800;}
+.timer-label{font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.03em;}
+
+/* ===== Exam body ===== */
+.exam-body{display:flex; flex-direction:column; gap:16px;}
+.instruction-box{background:var(--surface2); border-left:4px solid var(--primary); border-radius:10px; padding:14px 16px; font-size:.92rem;}
+.options-row{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+@media(max-width:640px){.options-row{grid-template-columns:1fr;}}
+.option-card{
+  background:var(--surface); border:2px solid var(--border); border-radius:14px; padding:16px; text-align:left;
+  transition:border-color .15s ease, transform .12s ease;
+}
+.option-card:hover{border-color:var(--primary); transform:translateY(-2px);}
+.option-card h4{margin-bottom:6px; color:var(--primary);}
+.option-card .opt-btn{margin-top:10px; width:100%;}
+
+.points-list{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px;}
+.points-list li{
+  background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; font-size:.9rem;
+  display:flex; gap:8px; align-items:flex-start;
+}
+.points-list li .num{background:var(--primary); color:var(--primary-ink); border-radius:50%; width:20px; height:20px; font-size:.7rem; display:flex; align-items:center; justify-content:center; flex:none; font-weight:800;}
+
+.reading-text{background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:18px; font-size:.98rem; line-height:1.7;}
+
+.answer-box textarea{
+  width:100%; min-height:140px; border:2px solid var(--border); border-radius:12px; padding:14px;
+  background:var(--surface); color:var(--text); font-size:.95rem; font-family:inherit; resize:vertical;
+}
+.answer-box textarea:disabled{background:var(--surface2); color:var(--muted);}
+.answer-box textarea:focus{outline:none; border-color:var(--primary);}
+.answer-meta{display:flex; justify-content:space-between; font-size:.78rem; color:var(--muted); margin-top:4px;}
+
+.control-row{display:flex; gap:10px; flex-wrap:wrap; align-items:center;}
+
+.scene-box{border-radius:12px; overflow:hidden; border:1px solid var(--border); background:var(--surface2);}
+.scene-box svg{display:block; width:100%; height:auto;}
+
+.qbubble{display:flex; gap:10px; align-items:flex-start; background:var(--surface2); border-radius:12px; padding:14px; border:1px solid var(--border);}
+.qbubble .qmark{font-size:1.3rem;}
+.qtext{font-weight:700;}
+.qtext.hidden-text{filter:blur(6px); user-select:none;}
+
+/* ===== Correction panel ===== */
+.score-hero{
+  display:flex; align-items:center; gap:20px; flex-wrap:wrap; background:linear-gradient(120deg, var(--surface2), var(--surface));
+  border:1px solid var(--border); border-radius:14px; padding:18px;
+}
+.score-circle{
+  width:84px; height:84px; border-radius:50%; background:var(--primary); color:var(--primary-ink);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; font-weight:800; flex:none;
+}
+.score-circle .big{font-size:1.6rem; line-height:1;}
+.score-circle .small{font-size:.65rem;}
+.cefr-pill{
+  display:inline-block; padding:6px 14px; border-radius:20px; font-weight:800; font-size:.95rem;
+  background:var(--chip); color:var(--accent2);
+}
+.subscores{display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;}
+.subscore{background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:6px 10px; font-size:.75rem;}
+.subscore b{color:var(--primary);}
+
+.correction-section{margin-top:16px;}
+.correction-section h4{font-size:.95rem; color:var(--primary); border-bottom:1px solid var(--border); padding-bottom:6px; margin-bottom:10px; display:flex; align-items:center; gap:6px;}
+.mistake-item{background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:8px; font-size:.88rem;}
+.mistake-item .wrong{color:var(--bad); font-weight:700;}
+.mistake-item .right{color:var(--ok); font-weight:700;}
+.mistake-item .why{color:var(--muted); font-size:.83rem; margin-top:4px;}
+.completion-row{display:flex; align-items:center; gap:8px; padding:6px 0; font-size:.88rem;}
+.completion-row .dot{width:10px;height:10px;border-radius:50%; flex:none;}
+.dot.ok{background:var(--ok);} .dot.bad{background:var(--bad);}
+.chip-row{display:flex; gap:8px; flex-wrap:wrap;}
+.chip{background:var(--chip); border-radius:16px; padding:5px 12px; font-size:.8rem; display:inline-flex; align-items:center; gap:6px;}
+.chip button{background:none; border:none; color:var(--muted); font-size:.85rem; padding:0;}
+.model-answer{background:var(--surface2); border:1px dashed var(--accent); border-radius:10px; padding:14px; font-style:italic; font-size:.92rem;}
+.suggestion-list{padding-left:20px; font-size:.9rem;}
+.suggestion-list li{margin-bottom:6px;}
+
+/* ===== Tables / history ===== */
+table{width:100%; border-collapse:collapse; font-size:.88rem;}
+th,td{border-bottom:1px solid var(--border); padding:8px 10px; text-align:left;}
+th{color:var(--muted); font-size:.78rem; text-transform:uppercase;}
+.bar-row{display:flex; align-items:center; gap:10px; margin-bottom:8px;}
+.bar-track{flex:1; height:10px; background:var(--chip); border-radius:6px; overflow:hidden;}
+.bar-fill{height:100%; background:var(--primary); border-radius:6px;}
+
+.empty-state{text-align:center; padding:40px 10px; color:var(--muted);}
+
+.form-inline{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+.form-inline input, .form-inline textarea{
+  flex:1; min-width:160px; border:1px solid var(--border); border-radius:8px; padding:9px 12px;
+  background:var(--surface); color:var(--text); font-family:inherit; font-size:.9rem;
+}
+.match-select{width:100%; padding:8px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface); color:var(--text); font-family:inherit; font-size:.88rem;}
+.vocab-item, .mistake-log-item{
+  background:var(--surface2); border:1px solid var(--border); border-radius:10px; padding:12px 14px; margin-bottom:8px;
+  display:flex; justify-content:space-between; gap:10px; align-items:flex-start; font-size:.88rem;
+}
+.vocab-item .word{font-weight:800; color:var(--primary);}
+.tiny-btn{background:transparent; border:1px solid var(--border); border-radius:6px; padding:4px 8px; font-size:.75rem; color:var(--muted);}
+.tiny-btn:hover{border-color:var(--bad); color:var(--bad);}
+
+.filter-row{display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;}
+.filter-row button{background:var(--chip); border:none; border-radius:20px; padding:6px 14px; font-size:.8rem; font-weight:700; color:var(--muted);}
+.filter-row button.active{background:var(--primary); color:var(--primary-ink);}
+
+footer{text-align:center; color:var(--muted); font-size:.78rem; padding:20px; border-top:1px solid var(--border); margin-top:30px;}
+</style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/premium.css">
+  <script src="../js/premium.js" defer></script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand">🗣️ SIELE Oral <span>Simulador de práctica</span></div>
+    <nav class="nav">
+      <button class="active" data-nav="home" onclick="goScreen('home')">Inicio</button>
+      <button data-nav="history" onclick="goScreen('history')">Historial</button>
+      <button data-nav="stats" onclick="goScreen('stats')">Estadísticas</button>
+      <button data-nav="vocab" onclick="goScreen('vocab')">Vocabulario</button>
+      <button data-nav="mistakes" onclick="goScreen('mistakes')">Errores</button>
+    </nav>
+    <div class="topbar-actions">
+      <button class="icon-btn" id="voiceBtn" onclick="toggleVoice()" title="Voz">🔊</button>
+      <button class="icon-btn" onclick="goScreen('voice')" title="Configuración de voz">🎙️</button>
+      <button class="icon-btn" id="themeBtn" onclick="toggleTheme()" title="Tema">🌙</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="screen-home" class="screen active">
+      <div class="hero">
+        <h1>Prueba 4 — Expresión e Interacción Orales</h1>
+        <p>Practica las 5 tareas del examen oral SIELE con contenido original generado automáticamente: preguntas personales, descripción de imágenes, situaciones simuladas, comprensión de un texto y un monólogo argumentativo.</p>
+        <div class="cta-row">
+          <button class="btn btn-primary" onclick="startFullExam()">🎯 Empezar examen completo</button>
+          <button class="btn btn-outline" onclick="goScreen('taskSelect')">📋 Elegir una tarea</button>
+          <button class="btn btn-outline" onclick="startRandomExam()">🎲 Examen aleatorio</button>
+        </div>
+      </div>
+
+      <div class="stat-grid" id="homeStats"></div>
+
+      <div class="card">
+        <h3>¿Cómo funciona?</h3>
+        <p style="font-size:.9rem; color:var(--muted)">Cada tarea reproduce el formato oficial: tiempos de preparación y de respuesta, número de puntos que hay que cubrir y nivel del MCER (A1 a C1). Como no hay micrófono real, "graba" su respuesta escribiéndola en el tiempo disponible, tal y como hablaría. Al terminar recibirá una corrección automática detallada: errores, vocabulario, conectores, nivel estimado y una respuesta modelo.</p>
+        <div class="disclaimer">⚠️ La corrección es una estimación automática basada en reglas locales (sin conexión a ningún servicio externo). Es una herramienta de práctica, no una calificación oficial de SIELE.</div>
+      </div>
+    </section>
+
+    <!-- TASK SELECT -->
+    <section id="screen-taskSelect" class="screen">
+      <div class="exam-header">
+        <button class="back-btn" onclick="goScreen('home')">← Inicio</button>
+        <div class="exam-title">Elige una tarea para practicar</div>
+        <div></div>
+      </div>
+      <div class="task-grid" id="taskGrid"></div>
+    </section>
+
+    <!-- EXAM -->
+    <section id="screen-exam" class="screen">
+      <div class="exam-header">
+        <button class="back-btn" onclick="exitExam()">← Salir</button>
+        <div>
+          <div class="exam-title" id="examTitle">Tarea</div>
+          <div class="exam-sub" id="examSub"></div>
+        </div>
+        <div class="progress-steps" id="progressSteps"></div>
+        <div class="timer-wrap" id="timerWrap">
+          <div>
+            <div class="timer-label" id="timerLabel">Tiempo</div>
+          </div>
+          <div class="timer-ring" id="timerRing" style="--pct:100"><span id="timerText">--:--</span></div>
+        </div>
+      </div>
+      <div class="exam-body" id="examBody"></div>
+    </section>
+
+    <!-- CORRECTION -->
+    <section id="screen-correction" class="screen">
+      <div id="correctionBody"></div>
+    </section>
+
+    <!-- FULL SUMMARY -->
+    <section id="screen-fullSummary" class="screen">
+      <div id="summaryBody"></div>
+    </section>
+
+    <!-- HISTORY -->
+    <section id="screen-history" class="screen">
+      <div class="card"><h3>📈 Historial e historial de nivel CEFR</h3><div id="historyBody"></div></div>
+    </section>
+
+    <!-- STATS -->
+    <section id="screen-stats" class="screen">
+      <div class="card"><h3>📊 Estadísticas y análisis de puntos débiles</h3><div id="statsBody"></div></div>
+    </section>
+
+    <!-- VOCAB -->
+    <section id="screen-vocab" class="screen">
+      <div class="card">
+        <h3>📓 Cuaderno de vocabulario</h3>
+        <div class="form-inline">
+          <input type="text" id="vocabWordInput" placeholder="Palabra o expresión">
+          <input type="text" id="vocabNoteInput" placeholder="Significado / nota (opcional)">
+          <button class="btn btn-solid" onclick="addManualVocab()">Añadir</button>
+        </div>
+        <div id="vocabBody"></div>
+      </div>
+    </section>
+
+    <!-- MISTAKES -->
+    <section id="screen-mistakes" class="screen">
+      <div class="card">
+        <h3>🧩 Registro de errores comunes</h3>
+        <div class="filter-row" id="mistakeFilters"></div>
+        <div id="mistakesBody"></div>
+      </div>
+    </section>
+
+    <!-- VOICE SETTINGS -->
+    <section id="screen-voice" class="screen">
+      <div class="exam-header">
+        <button class="back-btn" onclick="goScreen('home')">← Inicio</button>
+        <div class="exam-title">🎙️ Configuración de voz</div>
+        <div></div>
+      </div>
+      <div class="card">
+        <p style="font-size:.9rem; color:var(--muted)">Por defecto, las preguntas se leen con la voz integrada de su navegador. Si prefiere una voz más natural y con acento español, puede conectar su propia cuenta de <a href="https://elevenlabs.io/app/speech-synthesis/text-to-speech" target="_blank" rel="noopener">ElevenLabs</a> (tiene un plan gratuito limitado). Su clave se guarda únicamente en este navegador y solo se envía a la API de ElevenLabs, nunca a ningún otro servidor.</p>
+        <div class="form-inline">
+          <input type="password" id="elevenKeyInput" placeholder="Pegue aquí su API key de ElevenLabs">
+          <button class="btn btn-solid" onclick="saveElevenKeyAndLoadVoices()">Guardar y cargar voces</button>
+          <button class="btn btn-ghost" onclick="clearElevenKey()">Quitar clave</button>
+        </div>
+        <div id="elevenStatus" class="exam-sub" style="margin-bottom:10px;"></div>
+        <div id="elevenVoiceListWrap" class="hidden">
+          <label for="elevenVoiceSelect" style="font-size:.85rem; color:var(--muted);">Voz (con acento, si está indicado):</label>
+          <select id="elevenVoiceSelect" class="match-select" onchange="onElevenVoiceChange(this)" style="margin:8px 0;"></select>
+          <div class="control-row">
+            <button class="btn btn-ok" onclick="testElevenVoice()">🔊 Probar voz</button>
+          </div>
+        </div>
+        <div class="disclaimer" style="margin-top:14px;">⚠️ Si la llamada a ElevenLabs falla (clave incorrecta, sin conexión, límite mensual agotado), el simulador usará automáticamente la voz del navegador como alternativa.</div>
+      </div>
+    </section>
+  </main>
+
+  <footer>Simulador de práctica no oficial para la Prueba de Expresión e Interacción Orales del SIELE. Funciona completamente en su navegador; sus datos se guardan solo en este dispositivo.<br>Developed by EL AHMAR HAITAM</footer>
+</div>
+
+<script>
+'use strict';
+
+/* ======================================================================
+   DATOS
+   ====================================================================== */
+
+const A1_QUESTIONS = [
+"¿Cómo se llama usted?","¿Cuántos años tiene?","¿De dónde es usted?","¿Dónde vive actualmente?",
+"¿Cuál es su profesión?","¿Tiene usted hermanos?","¿Cómo es su familia?","¿Qué idiomas habla?",
+"¿Cuál es su comida favorita?","¿Qué le gusta hacer los fines de semana?","¿Tiene usted mascotas?",
+"¿Cómo es su casa?","¿A qué hora se levanta normalmente?","¿Qué desayuna habitualmente?",
+"¿Le gusta el deporte?","¿Cuál es su color favorito?","¿Qué estudia usted?",
+"¿Cómo va al trabajo o a clase?","¿Tiene usted amigos en esta ciudad?","¿Qué hace normalmente por la tarde?",
+"¿Cuál es su estación del año favorita?","¿Qué animales le gustan?","¿Cómo es un día normal para usted?",
+"¿Qué música escucha habitualmente?"
+];
+
+const A2_QUESTIONS = [
+"¿Qué hizo el fin de semana pasado?","¿Cómo celebra normalmente su cumpleaños?",
+"¿Cuáles son sus planes para las próximas vacaciones?","¿Qué tipo de películas prefiere y por qué?",
+"¿Cómo era su vida cuando era niño o niña?","¿Qué le gusta hacer cuando tiene tiempo libre?",
+"¿Ha viajado alguna vez a otro país? ¿Adónde?","¿Qué planes tiene para el próximo fin de semana?",
+"¿Cómo se conocieron usted y su mejor amigo o amiga?","¿Qué suele hacer cuando está de vacaciones?",
+"¿Prefiere el campo o la ciudad? ¿Por qué?","¿Qué recuerda de su último cumpleaños?",
+"¿Cómo prefiere pasar las fiestas navideñas?","¿Qué haría si tuviera un día libre inesperado?",
+"¿Cuál ha sido el viaje más interesante de su vida?","¿Qué costumbres tiene su familia los domingos?",
+"¿Cómo cambió su vida en los últimos años?","¿Qué le gustaría aprender en el futuro?",
+"¿Cómo es la relación con sus vecinos?","¿Qué actividades hace normalmente con su familia?",
+"¿Cuál fue la última película que vio en el cine?","¿Qué opina de las redes sociales?",
+"¿Cómo organiza normalmente su semana de trabajo o de estudio?","¿Qué haría si ganara un premio de viaje?"
+];
+
+const LOCATIONS = [
+ {name:"un parque", bg:"#cfe8c9", ground:"#a9d59e", objects:["un banco","un árbol","una bicicleta","un perro","una fuente"]},
+ {name:"una oficina", bg:"#dbe3ee", ground:"#c3ceE0", objects:["un ordenador","una mesa","una silla","una planta","una impresora"]},
+ {name:"una cocina", bg:"#f3e0c9", ground:"#e6c79c", objects:["una mesa","unas sillas","una tetera","unos platos","una nevera"]},
+ {name:"una playa", bg:"#cdeaf0", ground:"#f0e0b0", objects:["una sombrilla","una toalla","un balón","una barca","unas gafas de sol"]},
+ {name:"una calle de la ciudad", bg:"#e4e0d6", ground:"#b9b3a3", objects:["un coche","una farola","una bicicleta","un banco","un semáforo"]},
+ {name:"una sala de estar", bg:"#ecdada", ground:"#d9bcbc", objects:["un sofá","una televisión","una lámpara","una alfombra","una estantería"]},
+ {name:"una biblioteca", bg:"#e2e6ce", ground:"#c9d0a8", objects:["unos libros","una mesa","una lámpara","un ordenador","unas sillas"]},
+ {name:"un mercado", bg:"#f0dfc0", ground:"#e3c48c", objects:["unas frutas","una cesta","un puesto","una balanza","unas verduras"]}
+];
+const RELATIONS = ["amigos","familiares","compañeros de trabajo","una pareja","compañeros de clase","vecinos"];
+const CLOTHING_COLORS = ["#3b6ea5","#a5423b","#3ba55c","#c9a13b","#333333","#e8e8e8","#7a7a7a","#7a4a2b","#7a3ba0","#e08a2b"];
+const CLOTHING_ITEMS = ["una camiseta","una camisa","un vestido","una chaqueta","un abrigo","un jersey","una falda","unos pantalones"];
+const PEOPLE_SKIN = ["#f2c9a0","#e0ac74","#c68642","#8d5524","#f7dcc4"];
+
+const SITUATIONS = [
+ {title:"Reservar una habitación de hotel", context:"Usted llama a un hotel para reservar una habitación para sus próximas vacaciones.", points:[
+   {text:"decir para qué fechas y cuántas personas necesita la habitación", kw:["fecha","día","noche","persona","habitaci"]},
+   {text:"preguntar por el precio y los servicios incluidos", kw:["precio","cuesta","euro","incluye","servicio","desayuno"]},
+   {text:"confirmar la reserva y despedirse", kw:["confirm","reserv","gracias","adiós","hasta"]}]},
+ {title:"Quejarse en un restaurante", context:"La comida que le han servido en un restaurante está fría. Llame al camarero.", points:[
+   {text:"explicar cuál es el problema", kw:["fría","problema","comida","plato"]},
+   {text:"pedir una solución", kw:["cambiar","otro","solución","pedir"]},
+   {text:"agradecer y cerrar la conversación", kw:["gracias","perfecto","vale"]}]},
+ {title:"Pedir cita en el dentista", context:"Le duele una muela y necesita pedir cita con el dentista por teléfono.", points:[
+   {text:"explicar el motivo de la consulta", kw:["duele","muela","diente","dolor"]},
+   {text:"proponer un día y una hora", kw:["día","hora","mañana","tarde","lunes","martes"]},
+   {text:"confirmar los datos y despedirse", kw:["nombre","gracias","adiós"]}]},
+ {title:"Comprar un billete de avión", context:"Usted llama a una agencia de viajes para comprar un billete de avión.", points:[
+   {text:"decir el destino y la fecha del viaje", kw:["destino","viaje","fecha","vuelo"]},
+   {text:"preguntar por el precio y los horarios", kw:["precio","horario","euro","hora"]},
+   {text:"confirmar la compra y despedirse", kw:["comprar","confirm","gracias"]}]},
+ {title:"Devolver un producto en una tienda", context:"Ha comprado unos zapatos que no le quedan bien y quiere devolverlos.", points:[
+   {text:"explicar por qué quiere devolver el producto", kw:["zapatos","talla","pequeño","grande","problema"]},
+   {text:"preguntar por las condiciones de devolución", kw:["devolver","dinero","cambio","ticket"]},
+   {text:"agradecer la ayuda y despedirse", kw:["gracias","vale","adiós"]}]},
+ {title:"Pedir ayuda a un vecino", context:"Se ha quedado sin luz en su piso y quiere pedir ayuda a un vecino.", points:[
+   {text:"explicar el problema", kw:["luz","problema","electricidad"]},
+   {text:"pedir el favor concreto", kw:["ayudar","favor","poder"]},
+   {text:"agradecer y despedirse", kw:["gracias","amable"]}]},
+ {title:"Invitar a un compañero a una fiesta", context:"Organiza una fiesta de cumpleaños y quiere invitar a un compañero de trabajo.", points:[
+   {text:"invitar a la fiesta y decir el motivo", kw:["fiesta","cumpleaños","invitar"]},
+   {text:"dar los detalles: día, hora y lugar", kw:["día","hora","lugar","casa"]},
+   {text:"despedirse", kw:["gracias","vemos","adiós"]}]},
+ {title:"Cancelar una cita de trabajo", context:"Tiene una reunión de trabajo mañana pero está enfermo o enferma y debe cancelarla.", points:[
+   {text:"disculparse por cancelar", kw:["disculp","siento","perdón"]},
+   {text:"explicar el motivo", kw:["enfermo","enferma","salud","motivo"]},
+   {text:"proponer una nueva fecha", kw:["otro día","reprogramar","nueva fecha"]}]},
+ {title:"Pedir información en una estación de tren", context:"Está en la estación y necesita información sobre los horarios de los trenes.", points:[
+   {text:"preguntar por los horarios disponibles", kw:["horario","hora","tren"]},
+   {text:"preguntar por el precio del billete", kw:["precio","billete","euro"]},
+   {text:"agradecer la información", kw:["gracias"]}]},
+ {title:"Reclamar un paquete perdido", context:"Ha pedido un paquete por internet y todavía no ha llegado. Llame al servicio de atención al cliente.", points:[
+   {text:"explicar el problema del pedido", kw:["pedido","paquete","llegado"]},
+   {text:"dar los datos del pedido", kw:["número","pedido","fecha"]},
+   {text:"pedir una solución", kw:["solución","reembolso","enviar"]}]},
+ {title:"Pedir un aumento de sueldo", context:"Habla con su jefe o jefa para pedir un aumento de sueldo.", points:[
+   {text:"explicar por qué merece el aumento", kw:["trabajo","esfuerzo","resultados"]},
+   {text:"proponer una cantidad o un porcentaje", kw:["euro","porcentaje","aumento"]},
+   {text:"agradecer la atención", kw:["gracias"]}]},
+ {title:"Preguntar por una oferta de trabajo", context:"Ha visto una oferta de trabajo interesante y llama para pedir más información.", points:[
+   {text:"decir por qué llama y qué puesto le interesa", kw:["puesto","oferta","trabajo"]},
+   {text:"preguntar por los requisitos y el horario", kw:["requisito","horario","experiencia"]},
+   {text:"pedir el correo para enviar el currículum", kw:["correo","currículum","cv"]}]},
+ {title:"Organizar un viaje con un amigo", context:"Quiere organizar un viaje de fin de semana con un amigo o una amiga.", points:[
+   {text:"proponer el destino y las fechas", kw:["destino","fecha","viaje"]},
+   {text:"hablar del presupuesto", kw:["presupuesto","dinero","coste"]},
+   {text:"ponerse de acuerdo y despedirse", kw:["acuerdo","vale","perfecto"]}]},
+ {title:"Pedir disculpas por llegar tarde", context:"Ha llegado tarde a una cita importante y llama para disculparse.", points:[
+   {text:"disculparse", kw:["disculp","perdón","siento"]},
+   {text:"explicar el motivo del retraso", kw:["tráfico","retraso","tarde"]},
+   {text:"proponer una solución", kw:["esperar","llegar en","minutos"]}]},
+ {title:"Pedir consejo sobre un regalo", context:"Necesita comprar un regalo y pide consejo a un amigo o amiga.", points:[
+   {text:"explicar para quién es el regalo y la ocasión", kw:["regalo","cumpleaños","ocasión"]},
+   {text:"preguntar qué le gusta a esa persona", kw:["gusta","preferir","gustaría"]},
+   {text:"agradecer la ayuda", kw:["gracias"]}]},
+ {title:"Alquilar un coche", context:"Está de vacaciones y quiere alquilar un coche para varios días.", points:[
+   {text:"decir cuántos días necesita el coche", kw:["días","fecha"]},
+   {text:"preguntar por el precio y el seguro", kw:["precio","seguro","euro"]},
+   {text:"confirmar el alquiler", kw:["confirm","reservar","gracias"]}]},
+ {title:"Cambiar una cita médica", context:"Tiene una cita médica pero necesita cambiarla a otro día.", points:[
+   {text:"explicar que necesita cambiar la cita", kw:["cambiar","cita"]},
+   {text:"proponer una nueva fecha", kw:["día","fecha","hora"]},
+   {text:"agradecer y despedirse", kw:["gracias"]}]},
+ {title:"Pedir una mesa sin reserva", context:"Llega a un restaurante sin reserva y quiere una mesa para cenar.", points:[
+   {text:"preguntar si hay mesa disponible", kw:["mesa","disponible","libre"]},
+   {text:"decir para cuántas personas", kw:["personas","somos"]},
+   {text:"agradecer", kw:["gracias"]}]},
+ {title:"Solicitar información sobre un curso", context:"Está interesado o interesada en apuntarse a un curso de idiomas y llama para pedir información.", points:[
+   {text:"preguntar por el horario y la duración del curso", kw:["horario","duración","curso"]},
+   {text:"preguntar por el precio", kw:["precio","euro","coste"]},
+   {text:"pedir información para matricularse", kw:["matricul","inscrib"]}]},
+ {title:"Aceptar una invitación con condiciones", context:"Un amigo le invita a una excursión de montaña, pero usted solo puede ir medio día.", points:[
+   {text:"agradecer la invitación", kw:["gracias","encant"]},
+   {text:"explicar la condición: solo medio día", kw:["medio día","tiempo","solo puedo"]},
+   {text:"proponer una alternativa", kw:["podría","alternativa","otra vez"]}]}
+];
+
+const TOPICS = [
+ {title:"El reciclaje doméstico", category:"Medioambiente",
+  text:"En muchos países, el reciclaje doméstico se ha convertido en una práctica habitual gracias a la separación de residuos en distintos contenedores. Los ayuntamientos suelen distribuir información sobre qué materiales van en cada contenedor: vidrio, papel, plástico y materia orgánica. Sin embargo, varios estudios señalan que un porcentaje importante de la población todavía separa mal la basura, lo que dificulta el proceso de reciclaje industrial. Además, algunos expertos apuntan que reciclar bien no es suficiente si antes no se reduce el consumo de envases innecesarios. Por esta razón, cada vez más campañas insisten en un lema conocido: primero reducir, después reutilizar y, solo al final, reciclar.",
+  q1:"Según el texto, ¿qué problema señalan los estudios sobre el reciclaje doméstico?",
+  stances:["El reciclaje debería ser obligatorio por ley en todos los hogares.","Reducir el consumo es más importante que centrarse solo en reciclar."]},
+ {title:"El turismo y su impacto en el planeta", category:"Medioambiente",
+  text:"El turismo internacional ha crecido de forma constante en las últimas décadas, convirtiéndose en una fuente importante de ingresos para muchos países. Sin embargo, este crecimiento también ha traído consecuencias medioambientales: aumento de emisiones por los vuelos, presión sobre los recursos hídricos en zonas turísticas y deterioro de espacios naturales muy visitados. Algunas ciudades han empezado a limitar el número de visitantes diarios en lugares emblemáticos para proteger tanto el entorno como la experiencia de quienes los visitan. Otros destinos apuestan por un turismo más lento y responsable, que prioriza estancias más largas y un contacto más respetuoso con la cultura y la naturaleza locales.",
+  q1:"Según el texto, ¿qué medidas han tomado algunas ciudades frente al turismo masivo?",
+  stances:["Se debería limitar el número de turistas en los lugares más visitados.","Limitar el turismo perjudica la economía local y no es la solución."]},
+ {title:"El uso del teléfono móvil entre adolescentes", category:"Tecnología",
+  text:"Numerosos estudios han analizado el tiempo que los adolescentes dedican al teléfono móvil, especialmente a las redes sociales. Los datos muestran que una parte importante de este grupo de edad pasa varias horas al día conectada, lo que preocupa a familias y educadores. Entre los efectos mencionados se encuentran la dificultad para concentrarse en tareas largas y cierta ansiedad relacionada con la comparación constante en redes sociales. Al mismo tiempo, otros especialistas destacan aspectos positivos, como el acceso rápido a información y la posibilidad de mantener el contacto con amigos y familiares que viven lejos. Por ello, muchos centros educativos han empezado a incorporar programas sobre el uso responsable de la tecnología.",
+  q1:"Según el texto, ¿qué efectos negativos se relacionan con el uso del móvil entre los adolescentes?",
+  stances:["Los centros educativos deberían prohibir el móvil durante todo el horario escolar.","La prohibición total del móvil no soluciona el problema de fondo."]},
+ {title:"La inteligencia artificial en la vida diaria", category:"Tecnología",
+  text:"La inteligencia artificial está presente hoy en tareas tan cotidianas como recomendar una película, traducir un texto o responder preguntas automáticamente. Esta tecnología aprende a partir de grandes cantidades de datos y mejora con el tiempo gracias al uso constante de millones de personas. Entre las ventajas más mencionadas están el ahorro de tiempo y la posibilidad de automatizar tareas repetitivas. No obstante, también surgen preocupaciones relacionadas con la privacidad de los datos personales y con el impacto que esta tecnología podría tener en determinados puestos de trabajo. Por este motivo, distintos gobiernos están debatiendo nuevas normativas para regular su desarrollo y su uso.",
+  q1:"Según el texto, ¿qué ventajas y qué preocupaciones se mencionan sobre la inteligencia artificial?",
+  stances:["Los beneficios de la inteligencia artificial son mayores que sus riesgos.","Es necesario regular con urgencia el desarrollo de la inteligencia artificial."]},
+ {title:"El teletrabajo y el sedentarismo", category:"Salud",
+  text:"Desde la generalización del teletrabajo, numerosos especialistas en salud han alertado sobre el aumento del sedentarismo entre las personas que trabajan desde casa. Al eliminarse desplazamientos y pausas que antes eran habituales, como caminar hasta la oficina o subir escaleras, muchas personas reducen de forma notable su actividad física diaria. Algunos estudios relacionan esta situación con problemas de espalda, aumento de peso y mayor cansancio visual por el uso prolongado de pantallas. Para compensarlo, se recomienda establecer pausas activas cada cierto tiempo, además de mantener alguna rutina de ejercicio fuera del horario laboral.",
+  q1:"Según el texto, ¿por qué ha aumentado el sedentarismo con el teletrabajo?",
+  stances:["Las empresas deberían obligar a hacer pausas activas durante la jornada laboral.","La actividad física es responsabilidad personal y no de la empresa."]},
+ {title:"El sueño y el descanso en la vida moderna", category:"Salud",
+  text:"Diversos estudios sobre salud señalan que buena parte de la población adulta duerme menos horas de las recomendadas. Entre las causas más citadas están el uso de pantallas antes de dormir, el estrés laboral y los horarios poco regulares. La falta de descanso adecuado se relaciona con problemas de concentración, cambios de humor y, a largo plazo, con un mayor riesgo de sufrir determinadas enfermedades. Algunos expertos en el sueño recomiendan mantener horarios fijos para acostarse y levantarse, así como evitar el uso de dispositivos electrónicos al menos una hora antes de dormir.",
+  q1:"Según el texto, ¿qué causas se mencionan para explicar la falta de sueño?",
+  stances:["Las escuelas y empresas deberían adaptar sus horarios para respetar el descanso.","Cada persona debe organizar su tiempo; no es un problema institucional."]},
+ {title:"El envejecimiento de la población", category:"Sociedad",
+  text:"En muchos países, la población está envejeciendo de manera progresiva debido al aumento de la esperanza de vida y a la reducción de la natalidad. Esta tendencia plantea retos importantes para los sistemas de pensiones y de atención sanitaria, que deben adaptarse a una proporción cada vez mayor de personas mayores. Al mismo tiempo, distintos estudios destacan que las personas mayores aportan experiencia, tiempo y, en muchos casos, apoyo económico y de cuidado a las generaciones más jóvenes de su familia. Por ello, varias instituciones proponen políticas que favorezcan la participación activa de este grupo en la sociedad.",
+  q1:"Según el texto, ¿qué retos plantea el envejecimiento de la población?",
+  stances:["Es necesario reformar el sistema de pensiones cuanto antes.","Las personas mayores deberían poder seguir trabajando si así lo desean."]},
+ {title:"La soledad no deseada", category:"Sociedad",
+  text:"La soledad no deseada afecta a personas de todas las edades, aunque suele asociarse principalmente con la tercera edad. Investigaciones recientes señalan que también un número creciente de jóvenes declara sentirse solo, a pesar de estar constantemente conectado a través de las redes sociales. Los especialistas distinguen entre estar solo, una situación que puede ser elegida, y sentirse solo, una experiencia emocional que puede afectar negativamente al bienestar. Algunas administraciones locales han creado programas comunitarios, como grupos de actividades o visitas periódicas, para acompañar a las personas que viven esta situación.",
+  q1:"Según el texto, ¿qué diferencia establecen los especialistas entre estar solo y sentirse solo?",
+  stances:["Los ayuntamientos deberían invertir más en programas contra la soledad.","La soledad es, sobre todo, un asunto que debe resolver cada familia."]},
+ {title:"La experimentación con animales", category:"Ética",
+  text:"La experimentación con animales en laboratorios se utiliza desde hace décadas para probar la seguridad de medicamentos y otros productos antes de su uso en personas. Quienes defienden esta práctica argumentan que, hasta ahora, ha permitido avances importantes en medicina. Por otro lado, distintas organizaciones denuncian el sufrimiento que estas pruebas pueden causar a los animales y reclaman el desarrollo de métodos alternativos, como los cultivos celulares o los modelos informáticos. En los últimos años, varios países han comenzado a limitar este tipo de experimentación en determinados sectores, como el de los cosméticos.",
+  q1:"Según el texto, ¿qué alternativas se mencionan a la experimentación con animales?",
+  stances:["La experimentación con animales debería prohibirse por completo cuanto antes.","Mientras no existan alternativas fiables, esta práctica sigue siendo necesaria."]},
+ {title:"La privacidad en internet", category:"Ética",
+  text:"Cada vez que una persona navega por internet, utiliza aplicaciones o realiza compras en línea, genera datos que muchas empresas recopilan y analizan con fines comerciales. Aunque la mayoría de los usuarios acepta las condiciones de uso, pocos leen realmente qué información se recoge y cómo se utiliza. Algunos expertos en tecnología advierten de que esta falta de transparencia puede derivar en un uso indebido de datos personales. Por este motivo, distintos países han aprobado leyes de protección de datos que obligan a las empresas a informar de manera más clara sobre el uso de la información de sus usuarios.",
+  q1:"Según el texto, ¿qué problema señalan los expertos sobre la recopilación de datos?",
+  stances:["Las leyes de protección de datos deberían ser aún más estrictas.","Cada usuario es responsable de leer las condiciones antes de aceptarlas."]},
+ {title:"La moda rápida (fast fashion)", category:"Consumo",
+  text:"La llamada moda rápida se caracteriza por la producción y venta de prendas de vestir a un ritmo muy elevado y a precios bajos. Este modelo ha permitido que muchas personas accedan a nuevas tendencias con facilidad, pero también ha sido criticado por su impacto ambiental y social: gran consumo de agua, generación de residuos textiles y, en algunos casos, condiciones laborales precarias en las fábricas. Como respuesta, ha surgido un movimiento de consumo más consciente que promueve comprar menos prendas, elegir materiales duraderos y apoyar marcas con procesos de producción más responsables.",
+  q1:"Según el texto, ¿qué críticas recibe el modelo de la moda rápida?",
+  stances:["Los consumidores deberían priorizar la calidad frente al precio bajo.","La responsabilidad principal es de las empresas, no de quien compra."]},
+ {title:"El equilibrio entre vida laboral y personal", category:"Trabajo",
+  text:"Encontrar un equilibrio adecuado entre el trabajo y la vida personal se ha convertido en una preocupación habitual en muchos entornos laborales. Factores como la disponibilidad constante a través del correo electrónico y el móvil dificultan, según distintos estudios, desconectar realmente fuera del horario de trabajo. Algunas empresas han empezado a implementar medidas como la jornada de cuatro días o la limitación de comunicaciones fuera de horario, con el objetivo de mejorar el bienestar de sus empleados. Los datos disponibles sugieren que estas medidas pueden aumentar la productividad y reducir el nivel de estrés general.",
+  q1:"Según el texto, ¿qué medidas han tomado algunas empresas para mejorar el equilibrio laboral?",
+  stances:["El derecho a la desconexión debería regularse por ley en todos los trabajos.","Cada persona debe poner sus propios límites sin necesidad de nuevas leyes."]},
+ {title:"Las amistades a distancia", category:"Relaciones personales",
+  text:"Gracias a las videollamadas y las aplicaciones de mensajería, mantener una amistad a pesar de la distancia es hoy más sencillo que hace unas décadas. Numerosas personas afirman conservar vínculos cercanos con amigos que viven en otras ciudades o países gracias a este tipo de comunicación. Sin embargo, algunos psicólogos señalan que la comunicación digital no siempre sustituye por completo el contacto presencial, especialmente en momentos importantes de la vida. Por ello, muchas personas combinan el contacto habitual a distancia con encuentros presenciales puntuales, como viajes o visitas, para reforzar esos vínculos.",
+  q1:"Según el texto, ¿qué opinan algunos psicólogos sobre la comunicación digital entre amigos?",
+  stances:["Las amistades a distancia pueden ser igual de sólidas que las presenciales.","El contacto presencial sigue siendo insustituible en una amistad verdadera."]},
+ {title:"Las relaciones intergeneracionales", category:"Relaciones personales",
+  text:"La convivencia y el contacto entre distintas generaciones dentro de una misma familia aportan beneficios que diversos estudios sociales han documentado. Los abuelos suelen transmitir experiencia, tradiciones y, en muchos casos, apoyo en el cuidado de los más pequeños, mientras que los nietos acercan a las generaciones mayores a las nuevas tecnologías y formas de comunicación. No obstante, también pueden surgir diferencias de opinión relacionadas con la educación o con el uso del tiempo libre. Algunos especialistas en dinámica familiar recomiendan espacios de diálogo regulares para mantener una relación intergeneracional saludable.",
+  q1:"Según el texto, ¿qué aportan los abuelos y qué aportan los nietos, según el texto?",
+  stances:["Las familias deberían fomentar más actividades conjuntas entre generaciones.","Cada generación necesita también su propio espacio independiente."]}
+];
+
+const ADVANCED_CONNECTORS = ["sin embargo","no obstante","en primer lugar","por otro lado","por un lado","además","por consiguiente","en consecuencia","de hecho","es decir","en cuanto a","a pesar de que","aunque","dado que","puesto que","con el fin de","para concluir","en definitiva","cabe destacar que","hay que tener en cuenta que","asimismo","en cambio","mientras que","de este modo"];
+const BASIC_CONNECTORS = ["y","pero","porque","también","entonces"];
+
+const SYNONYMS = {
+ bueno:["estupendo","magnífico","excelente","positivo"], buena:["estupenda","magnífica","excelente","positiva"],
+ malo:["negativo","perjudicial","deficiente"], mala:["negativa","perjudicial","deficiente"],
+ cosa:["asunto","cuestión","elemento"], cosas:["asuntos","cuestiones","elementos"],
+ mucho:["bastante","considerable"], mucha:["bastante","considerable"],
+ muchos:["numerosos","diversos","varios"], muchas:["numerosas","diversas","varias"],
+ decir:["afirmar","comentar","señalar"], dice:["afirma","comenta","señala"],
+ tener:["poseer","contar con","disponer de"], tiene:["posee","cuenta con","dispone de"],
+ hacer:["realizar","llevar a cabo","efectuar"], hace:["realiza","lleva a cabo"],
+ ver:["observar","apreciar","percibir"], gustar:["encantar","apasionar","atraer"],
+ importante:["fundamental","esencial","relevante","crucial"],
+ pensar:["considerar","opinar","estimar"], pienso:["considero","opino","estimo"]
+};
+
+const IDIOMS = ["no tener ni idea","dar en el clavo","estar en las nubes","ponerse las pilas","tomar el pelo","a decir verdad","de vez en cuando","hoy en día","cuanto antes","a fin de cuentas","sobre todo","en cierto modo","a largo plazo","vale la pena","tener en cuenta","hacerse a la idea","echar de menos","dar por hecho","estar al tanto de","llevarse bien con"];
+
+const PRONUNCIATION_TIPS = [
+ {p:/rr|(^|\s)r[aeiou]/i, tip:'Practica la vibrante múltiple "rr" (perro, carro): la lengua debe vibrar varias veces contra los alvéolos.'},
+ {p:/(ge|gi|j)/i, tip:'La "j" y la "g" ante "e/i" tienen un sonido fricativo fuerte, similar a una "h" aspirada intensa (jamón, gente).'},
+ {p:/ñ/i, tip:'La "ñ" es un sonido nasal palatal: la lengua toca el paladar (año, niño), distinto de la "n" simple.'},
+ {p:/ll|y/i, tip:'En la mayoría del español, "ll" e "y" suenan igual (yeísmo): calle/cayó suenan de forma muy parecida.'},
+ {p:/[dt]$/i, tip:'Las consonantes finales como "d" o "t" (ciudad, Madrid) se pronuncian relajadas, casi sin fuerza.'},
+ {p:/qu|c[ei]/i, tip:'Recuerda que "que/qui" suenan /k/ y "ce/ci" suenan como una "s" o "z" suave según la variedad.'}
+];
+
+const STOPWORDS = new Set(["el","la","los","las","un","una","unos","unas","de","del","a","al","en","y","o","que","se","su","sus","por","para","con","es","son","fue","ser","estar","esta","este","estos","estas","lo","le","les","me","mi","mis","tu","tus","como","más","pero","porque","también","muy","ya","no","si","sí","cuando","donde","qué","cuál","cuáles","yo","tú","él","ella","nosotros","ellos","ellas","usted","ustedes","he","ha","has","han","hemos","eso","esa","ese"]);
+
+const ERROR_PATTERNS = [
+ {id:"habian-impersonal", find:/(^|\s)habían(?=\s|[.,!?]|$)/i, label:'Uso de "haber" impersonal', explanation:'El verbo "haber" en su uso impersonal (existencial) nunca se conjuga en plural, aunque lo que sigue esté en plural.', fixLabel:'había', fixable:true, apply:t=>t.replace(/(^|\s)habían(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"había")},
+ {id:"la-problema", find:/(^|\s)la problema(?=\s|[.,!?]|$)/i, label:"Concordancia de género", explanation:'"Problema" es masculino aunque termine en "-a": el problema.', fixLabel:"el problema", fixable:true, apply:t=>t.replace(/(^|\s)la problema(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"el problema")},
+ {id:"la-agua", find:/(^|\s)la agua(?=\s|[.,!?]|$)/i, label:"Artículo con sustantivos femeninos en 'a' tónica", explanation:'"Agua" es femenino, pero lleva el artículo "el" porque empieza por "a" tónica: el agua.', fixLabel:"el agua", fixable:true, apply:t=>t.replace(/(^|\s)la agua(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"el agua")},
+ {id:"un-pregunta", find:/(^|\s)un pregunta(?=\s|[.,!?]|$)/i, label:"Concordancia de género", explanation:'"Pregunta" es femenino: una pregunta.', fixLabel:"una pregunta", fixable:true, apply:t=>t.replace(/(^|\s)un pregunta(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"una pregunta")},
+ {id:"esta-problema", find:/(^|\s)esta problema(?=\s|[.,!?]|$)/i, label:"Concordancia de género", explanation:'"Problema" es masculino: este problema.', fixLabel:"este problema", fixable:true, apply:t=>t.replace(/(^|\s)esta problema(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"este problema")},
+ {id:"muy-mucho", find:/(^|\s)muy mucho(?=\s|[.,!?]|$)/i, label:"Doble intensificador", explanation:'No se combinan "muy" y "mucho". Usa solo uno o "muchísimo".', fixLabel:"mucho / muchísimo", fixable:true, apply:t=>t.replace(/(^|\s)muy mucho(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"muchísimo")},
+ {id:"mas-mejor", find:/(^|\s)más mejor(?=\s|[.,!?]|$)/i, label:"Comparativo irregular", explanation:'"Mejor" ya es un comparativo; no se añade "más" delante.', fixLabel:"mejor", fixable:true, apply:t=>t.replace(/(^|\s)más mejor(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"mejor")},
+ {id:"mas-peor", find:/(^|\s)más peor(?=\s|[.,!?]|$)/i, label:"Comparativo irregular", explanation:'"Peor" ya es un comparativo; no se añade "más" delante.', fixLabel:"peor", fixable:true, apply:t=>t.replace(/(^|\s)más peor(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"peor")},
+ {id:"he-nunca", find:/(^|\s)(he|ha|has|hemos|han) nunca(?=\s)/i, label:"Orden de los adverbios de frecuencia", explanation:'Con tiempos compuestos, "nunca" suele ir antes del auxiliar: "nunca he ido" (no "he nunca ido").', fixLabel:"nunca + haber", fixable:false},
+ {id:"estoy-sabiendo", find:/(^|\s)(estoy|estás|está|estamos|están) sabiendo(?=\s|[.,!?]|$)/i, label:"Verbos de estado sin gerundio", explanation:'Verbos como "saber" normalmente no se usan en forma progresiva: se dice "sé", "sabe"... y no "estoy sabiendo".', fixLabel:"sé / sabe...", fixable:false},
+ {id:"para-mi-opinion", find:/(^|\s)para mi opinión(?=\s|[.,!?]|$)/i, label:"Expresión fija incorrecta", explanation:'La expresión correcta es "en mi opinión" o "a mi parecer", no "para mi opinión".', fixLabel:"en mi opinión", fixable:true, apply:t=>t.replace(/(^|\s)para mi opinión(?=\s|[.,!?]|$)/gi,(m,p1)=>p1+"en mi opinión")},
+ {id:"redundancia-opinion", find:/en mi opinión,?\s+(yo\s+)?pienso que/i, label:"Redundancia", explanation:'"En mi opinión" y "pienso que" expresan lo mismo; usa solo una de las dos fórmulas.', fixLabel:"elige una sola fórmula", fixable:false},
+ {id:"de-el", find:/(^|\s)de el(?=\s)/i, label:"Contracción obligatoria", explanation:'"De" + "el" (artículo) se contrae siempre en "del".', fixLabel:"del", fixable:true, apply:t=>t.replace(/(^|\s)de el(?=\s)/gi,(m,p1)=>p1+"del")},
+ {id:"a-el", find:/(^|\s)a el(?=\s)/i, label:"Contracción obligatoria", explanation:'"A" + "el" (artículo) se contrae siempre en "al". (Si te referías al pronombre "él" con tilde, esto no aplica.)', fixLabel:"al", fixable:false},
+ {id:"yo-gusto", find:/(^|\s)yo gusto(?=\s|[.,!?]|$)/i, label:"Construcción del verbo gustar", explanation:'"Gustar" no funciona como en inglés: se usa con pronombre + lo que gusta, no con "yo" como sujeto. Ej.: "me gusta", no "yo gusto".', fixLabel:"me gusta", fixable:false}
+];
+
+/* ======================================================================
+   ESTADO Y PERSISTENCIA
+   ====================================================================== */
+
+const Store = {
+  get(key, def){ try{ const v = localStorage.getItem(key); return v ? JSON.parse(v) : def; }catch(e){ return def; } },
+  set(key, val){ try{ localStorage.setItem(key, JSON.stringify(val)); }catch(e){} }
+};
+
+let state = {
+  theme: Store.get('siele_theme','light'),
+  voice: Store.get('siele_voice', true),
+  history: Store.get('siele_history', []),
+  vocab: Store.get('siele_vocab', []),
+  mistakes: Store.get('siele_mistakes', []),
+  used: Store.get('siele_used', {a1:[], a2:[], sit:[], topic:[]}),
+  elevenKey: Store.get('siele_elevenkey', ''),
+  elevenVoiceId: Store.get('siele_elevenvoice_id', ''),
+  elevenVoiceName: Store.get('siele_elevenvoice_name', '')
+};
+
+function persist(){
+  Store.set('siele_history', state.history);
+  Store.set('siele_vocab', state.vocab);
+  Store.set('siele_mistakes', state.mistakes);
+  Store.set('siele_used', state.used);
+}
+
+const session = { examMode:null, fullQueue:[], fullIndex:0, sharedTopic:null, currentTaskId:null };
+
+/* ======================================================================
+   UTILIDADES
+   ====================================================================== */
+
+function uid(){ return 'id'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); }
+function escapeRegex(s){ return s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'); }
+function escapeHtml(s){ return (s||'').replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function tokenize(text){ return (text.toLowerCase().match(/[a-záéíóúüñ]+/gi) || []); }
+function formatTime(sec){ sec = Math.max(0, Math.round(sec)); const m = Math.floor(sec/60); const s = sec%60; return (m<10?'0':'')+m+':'+(s<10?'0':'')+s; }
+function pickRandomIndex(len){ return Math.floor(Math.random()*len); }
+function shuffle(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j = Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+function pickUnused(pool, key, count){
+  count = count || 1;
+  let used = state.used[key] || [];
+  let available = pool.map((_,i)=>i).filter(i=>used.indexOf(i)===-1);
+  if(available.length < count){ used = []; available = pool.map((_,i)=>i); }
+  const chosenIdx = shuffle(available).slice(0, count);
+  state.used[key] = used.concat(chosenIdx);
+  persist();
+  return chosenIdx.map(i=>pool[i]);
+}
+
+function phraseRegex(phrase){ return new RegExp('(^|\\s)'+escapeRegex(phrase)+'(?=\\s|[.,!?]|$)','i'); }
+
+function speakBrowser(text){
+  if(!('speechSynthesis' in window)) return;
+  try{
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'es-ES'; u.rate = 0.95;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+let elevenAudioEl = null;
+async function speakEleven(text, key, voiceId){
+  const resp = await fetch('https://api.elevenlabs.io/v1/text-to-speech/'+encodeURIComponent(voiceId), {
+    method:'POST',
+    headers:{'xi-api-key':key, 'Content-Type':'application/json', 'Accept':'audio/mpeg'},
+    body: JSON.stringify({text: text, model_id:'eleven_multilingual_v2', voice_settings:{stability:0.5, similarity_boost:0.75}})
+  });
+  if(!resp.ok){ throw new Error('ElevenLabs API respondió con estado '+resp.status); }
+  const blob = await resp.blob();
+  const url = URL.createObjectURL(blob);
+  if(!elevenAudioEl){ elevenAudioEl = new Audio(); }
+  elevenAudioEl.src = url;
+  await elevenAudioEl.play();
+}
+
+/* speak(): usa ElevenLabs si hay clave y voz configuradas; si falla o no hay clave, usa la voz del navegador. */
+async function speak(text){
+  if(!state.voice) return;
+  if(state.elevenKey && state.elevenVoiceId){
+    try{ await speakEleven(text, state.elevenKey, state.elevenVoiceId); return; }
+    catch(e){ console.warn('ElevenLabs TTS falló, usando voz del navegador:', e); }
+  }
+  speakBrowser(text);
+}
+
+/* ======================================================================
+   MOTOR DE TEMPORIZADOR
+   ====================================================================== */
+
+let activeTimer = null;
+function cancelTimer(){ if(activeTimer){ clearInterval(activeTimer.interval); activeTimer=null; } }
+function startTimer(totalSeconds, label, onTick, onExpire){
+  cancelTimer();
+  let remaining = totalSeconds;
+  document.getElementById('timerLabel').textContent = label;
+  updateTimerUI(remaining, totalSeconds);
+  if(onTick) onTick(remaining);
+  const interval = setInterval(()=>{
+    remaining--;
+    updateTimerUI(remaining, totalSeconds);
+    if(onTick) onTick(remaining);
+    if(remaining<=0){
+      clearInterval(interval);
+      activeTimer = null;
+      if(onExpire) onExpire();
+    }
+  },1000);
+  activeTimer = {interval, remaining, total: totalSeconds};
+}
+function updateTimerUI(remaining, total){
+  const pct = Math.max(0, Math.round((remaining/total)*100));
+  const ring = document.getElementById('timerRing');
+  const txt = document.getElementById('timerText');
+  if(ring) ring.style.setProperty('--pct', pct);
+  if(txt) txt.textContent = formatTime(remaining);
+}
+
+/* ======================================================================
+   MOTOR DE ANÁLISIS / CORRECCIÓN
+   ====================================================================== */
+
+function analyzeText(text){
+  const clean = (text||'').trim();
+  const words = tokenize(clean);
+  const wordCount = words.length;
+  const sentences = clean.split(/[.!?]+/).map(s=>s.trim()).filter(Boolean);
+  const sentenceCount = Math.max(sentences.length,1);
+  const uniqueWords = new Set(words);
+  const ttr = wordCount ? uniqueWords.size/wordCount : 0;
+  const advFound = ADVANCED_CONNECTORS.filter(c=>phraseRegex(c).test(clean));
+  const basicFound = BASIC_CONNECTORS.filter(c=>phraseRegex(c).test(clean));
+  const freq = {};
+  words.forEach(w=>{ if(!STOPWORDS.has(w) && w.length>3){ freq[w]=(freq[w]||0)+1; } });
+  const repeated = Object.entries(freq).filter(([w,c])=>c>=3).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const errors = ERROR_PATTERNS.filter(p=>p.find.test(clean));
+  const pronunciationTips = PRONUNCIATION_TIPS.filter(p=>p.p.test(clean)).slice(0,3);
+  return {clean, words, wordCount, sentenceCount, ttr, advFound, basicFound, repeated, errors, pronunciationTips};
+}
+
+function scoreMetrics(m, targetWords, completionRatio){
+  let lengthScore;
+  if(m.wordCount<=0){ lengthScore = 0; }
+  else{
+    const ratio = m.wordCount/targetWords;
+    lengthScore = Math.round(25*Math.min(ratio,1));
+  }
+  const errorScore = Math.max(0, 25 - m.errors.length*4);
+  let richnessScore;
+  if(m.wordCount<12){ richnessScore = Math.round(10*Math.min(m.ttr,1)); }
+  else{ richnessScore = Math.round(25*Math.min(m.ttr*1.3,1)); }
+  const connectorScore = Math.min(25, m.advFound.length*8 + m.basicFound.length*2);
+  let completionScore = null, total;
+  if(completionRatio!=null){
+    completionScore = Math.round(25*completionRatio);
+    total = Math.min(100, Math.round(completionScore + errorScore*0.9 + richnessScore*0.9 + connectorScore*0.9 + lengthScore*0.6));
+  } else {
+    total = Math.min(100, lengthScore+errorScore+richnessScore+connectorScore);
+  }
+  return {lengthScore, errorScore, richnessScore, connectorScore, completionScore, total};
+}
+
+function cefrFromTotal(total){
+  if(total<20) return 'A1';
+  if(total<40) return 'A2';
+  if(total<60) return 'B1';
+  if(total<80) return 'B2';
+  return 'C1';
+}
+
+function applyAutoFixes(text){
+  let out = text;
+  ERROR_PATTERNS.forEach(p=>{ if(p.fixable){ out = p.apply(out); } });
+  return out;
+}
+
+function nativify(text){
+  let out = applyAutoFixes(text);
+  const words = tokenize(out);
+  const freq = {};
+  words.forEach(w=>{ freq[w]=(freq[w]||0)+1; });
+  Object.keys(freq).forEach(w=>{
+    if(freq[w]>=3 && SYNONYMS[w]){
+      let count = 0;
+      const re = new RegExp('(^|\\s)'+escapeRegex(w)+'(?=\\s|[.,!?]|$)','gi');
+      out = out.replace(re, (m,p1)=>{
+        count++;
+        if(count % 2 === 0){
+          const syn = SYNONYMS[w][Math.floor(Math.random()*SYNONYMS[w].length)];
+          return p1+syn;
+        }
+        return m;
+      });
+    }
+  });
+  const upgrades = {y:'Además,', pero:'Sin embargo,', porque:'ya que', también:'Asimismo,'};
+  out = out.replace(/([.!?]\s+)(Y|Pero|Porque|También)\b/g, (m,p1,p2)=>{
+    const low = p2.toLowerCase();
+    if(upgrades[low] && Math.random()>0.4){ return p1+upgrades[low]; }
+    return m;
+  });
+  return out;
+}
+
+function buildSuggestions(metrics, sub, completion){
+  const list = [];
+  if(sub.lengthScore < 15){ list.push('Tu respuesta es más corta de lo recomendado. Intenta desarrollar cada idea con una razón y un ejemplo concreto.'); }
+  if(metrics.errors.length > 0){ list.push('Revisa los errores gramaticales señalados más abajo, en especial "'+metrics.errors[0].label.toLowerCase()+'".'); }
+  if(sub.richnessScore < 15){ list.push('Repites bastante el mismo vocabulario; prueba con los sinónimos sugeridos para sonar más natural.'); }
+  if(sub.connectorScore < 12){ list.push('Apenas usas conectores de nivel B2/C1. Incorpora alguno como "sin embargo", "por consiguiente" o "en definitiva".'); }
+  if(completion && completion.some(c=>!c.ok)){ list.push('No has cubierto todos los puntos obligatorios de la tarea. Revisa el apartado "Cumplimiento de la tarea".'); }
+  if(list.length===0){ list.push('Buen trabajo. Para seguir subiendo de nivel, intenta enriquecer aún más el vocabulario con expresiones idiomáticas.'); }
+  return list;
+}
+
+function pickIdioms(n){ return shuffle(IDIOMS).slice(0,n); }
+function pickUnusedConnectors(found, n){ const rest = ADVANCED_CONNECTORS.filter(c=>found.indexOf(c)===-1); return shuffle(rest).slice(0,n); }
+
+/* ======================================================================
+   COMPROBACIONES DE CUMPLIMIENTO POR TAREA
+   ====================================================================== */
+
+function checkCompletionTask2(text, scenario){
+  const t = text.toLowerCase();
+  const relSyn = {
+    "amigos":["amigo","amiga","amigos","amigas"],
+    "familiares":["familia","padre","madre","hijo","hija","hermano","hermana","familiar"],
+    "compañeros de trabajo":["compañero","compañera","trabajo","oficina","colega"],
+    "una pareja":["pareja","novio","novia","matrimonio"],
+    "compañeros de clase":["compañero","clase","estudiante"],
+    "vecinos":["vecino","vecina","vecinos"]
+  };
+  const relWords = relSyn[scenario.relation] || [];
+  const locKey = scenario.location.name.split(' ').slice(-1)[0].toLowerCase();
+  return [
+    {label:"Número de personas", ok: /\b(uno|una|dos|tres|cuatro|cinco|persona|personas)\b/.test(t)},
+    {label:"Relación entre las personas", ok: relWords.some(w=>t.includes(w)) || /relaci[oó]n/.test(t)},
+    {label:"Aspecto físico", ok: /(alto|alta|bajo|baja|joven|mayor|rubio|rubia|moreno|morena|delgado|delgada|pelo|cabello|barba)/.test(t)},
+    {label:"Ropa que llevan", ok: /(camiseta|camisa|vestido|chaqueta|abrigo|jersey|falda|pantal[oó]n|zapato|ropa|llevan? puesto)/.test(t)},
+    {label:"Lugar donde están", ok: t.includes(locKey) || /est[aá]n en|se encuentran en|lugar/.test(t)},
+    {label:"Objetos presentes", ok: scenario.objects.some(o=>t.includes(o.replace(/^(un|una|unos|unas) /,'').toLowerCase())) || /\bhay\b/.test(t)}
+  ];
+}
+function checkCompletionTask3(text, situation){
+  const t = text.toLowerCase();
+  return situation.points.map(p=>({label:p.text, ok: p.kw.some(k=>t.includes(k))}));
+}
+function keyOverlap(answer, sourceText){
+  const srcWords = new Set(tokenize(sourceText).filter(w=>w.length>5 && !STOPWORDS.has(w)));
+  const ansWords = tokenize(answer);
+  let hits = 0; ansWords.forEach(w=>{ if(srcWords.has(w)) hits++; });
+  return hits>=2;
+}
+function checkCompletionTask4(answers, topic){
+  const t0 = (answers[0]||'').toLowerCase();
+  const t1 = (answers[1]||'').toLowerCase();
+  const t2 = (answers[2]||'').toLowerCase();
+  return [
+    {label:"Responde con datos concretos del texto (comprensión)", ok: keyOverlap(t0, topic.text)},
+    {label:"Expresa una opinión personal justificada", ok: /(creo que|pienso que|en mi opinión|me parece|considero que|desde mi punto de vista)/.test(t1)},
+    {label:"Reflexiona sobre el futuro o propone una solución", ok: /(futuro|cambiar[aá]|debería|propondría|solución|mejorar|posiblemente)/.test(t2)}
+  ];
+}
+function checkCompletionTask5(text){
+  const t = text.toLowerCase();
+  return [
+    {label:"Defiende una postura clara", ok: /(considero|creo|opino|a favor|en contra|defiendo|mi postura)/.test(t)},
+    {label:"Justifica la postura con argumentos (porque / ya que...)", ok: /(porque|ya que|debido a|puesto que|dado que)/.test(t)},
+    {label:"Incluye al menos un ejemplo", ok: /(por ejemplo|como el caso de|un ejemplo|así como)/.test(t)},
+    {label:"Cierra con una conclusión", ok: /(en conclusión|para concluir|en definitiva|por todo ello|en resumen|así pues)/.test(t)}
+  ];
+}
+
+/* ======================================================================
+   RESPUESTAS MODELO
+   ====================================================================== */
+
+function buildModelTask2(scenario){
+  const peopleDesc = scenario.people.map((p,i)=>'la persona '+(i+1)+' lleva '+p.item+' de color '+p.colorName).join(', ');
+  return 'En la imagen se pueden observar '+scenario.numPeople+' personas, que parecen ser '+scenario.relation+'. Físicamente, '+peopleDesc+'. Todas ellas se encuentran en '+scenario.location.name+'. En la escena destacan varios objetos, como '+scenario.objects.join(', ')+'. En conjunto, la imagen transmite una situación cotidiana y tranquila.';
+}
+function buildModelTask3(situation){
+  const pts = situation.points.map(p=>p.text).join('; ');
+  return 'Hola, buenos días. Le llamo porque '+situation.context.charAt(0).toLowerCase()+situation.context.slice(1)+' En concreto, quería comentarle lo siguiente: '+pts+'. Le agradezco mucho su atención y quedo a la espera de su respuesta. Un saludo.';
+}
+function buildModelTask4Answer(qIndex, topic){
+  if(qIndex===0){ return 'Según el texto, se explica que '+topic.text.split('.').slice(0,2).join('.').toLowerCase()+'.'; }
+  if(qIndex===1){ return 'En mi opinión, este es un tema muy relevante hoy en día. Considero que hay que tomarlo en serio porque afecta directamente a la vida de muchas personas, aunque también entiendo que existen posturas distintas al respecto.'; }
+  return 'De cara al futuro, creo que la situación podría mejorar si se tomaran medidas concretas, como una mayor concienciación social y políticas públicas más claras. Sin duda, es un asunto que seguirá evolucionando en los próximos años.';
+}
+function buildModelTask5(topic, stanceText){
+  return 'En primer lugar, me gustaría dejar clara mi postura respecto a '+topic.title.toLowerCase()+': considero que '+stanceText.charAt(0).toLowerCase()+stanceText.slice(1)+' En primer lugar, porque las consecuencias de no actuar en este sentido afectan a toda la sociedad. Por otro lado, cabe destacar que existen ejemplos, como los recogidos en distintos estudios recientes, que respaldan esta posición; por ejemplo, numerosos casos demuestran que un cambio de actitud produce resultados positivos a largo plazo. Sin duda, se podría argumentar lo contrario, pero, a mi parecer, los beneficios superan a los inconvenientes. En definitiva, por todo ello, defiendo firmemente esta postura y creo que debería tenerse más en cuenta en el debate público.';
+}
+
+/* ======================================================================
+   GENERADORES DE CONTENIDO POR TAREA
+   ====================================================================== */
+
+function genTask1(){
+  const a1 = pickUnused(A1_QUESTIONS, 'a1', 2);
+  const a2 = pickUnused(A2_QUESTIONS, 'a2', 2);
+  return [
+    {level:'A1', text:a1[0], time:15}, {level:'A1', text:a1[1], time:15},
+    {level:'A2', text:a2[0], time:30}, {level:'A2', text:a2[1], time:30}
+  ];
+}
+
+function genScenario(){
+  const location = LOCATIONS[pickRandomIndex(LOCATIONS.length)];
+  const numPeople = 2 + Math.floor(Math.random()*3);
+  const relation = RELATIONS[pickRandomIndex(RELATIONS.length)];
+  const people = [];
+  const colorNames = {"#3b6ea5":"azul","#a5423b":"rojo","#3ba55c":"verde","#c9a13b":"amarillo","#333333":"negro","#e8e8e8":"blanco","#7a7a7a":"gris","#7a4a2b":"marrón","#7a3ba0":"morado","#e08a2b":"naranja"};
+  for(let i=0;i<numPeople;i++){
+    const color = CLOTHING_COLORS[pickRandomIndex(CLOTHING_COLORS.length)];
+    people.push({
+      item: CLOTHING_ITEMS[pickRandomIndex(CLOTHING_ITEMS.length)],
+      color: color, colorName: colorNames[color] || 'de un color',
+      skin: PEOPLE_SKIN[pickRandomIndex(PEOPLE_SKIN.length)]
+    });
+  }
+  const objects = shuffle(location.objects).slice(0,3);
+  return {location, numPeople, relation, people, objects};
+}
+function renderSceneSVG(scenario){
+  const w = 320, h = 200;
+  let peopleSVG = '';
+  const gap = w/(scenario.people.length+1);
+  scenario.people.forEach((p,i)=>{
+    const cx = gap*(i+1);
+    const baseY = h-40;
+    peopleSVG += '<g>'
+      + '<rect x="'+(cx-16)+'" y="'+(baseY-46)+'" width="32" height="46" rx="10" fill="'+p.color+'"></rect>'
+      + '<circle cx="'+cx+'" cy="'+(baseY-58)+'" r="14" fill="'+p.skin+'"></circle>'
+      + '</g>';
+  });
+  let objSVG = '';
+  scenario.objects.forEach((o,i)=>{
+    const ox = 20 + i*100;
+    objSVG += '<g>'
+      + '<rect x="'+ox+'" y="'+(h-26)+'" width="70" height="16" rx="4" fill="rgba(0,0,0,.12)"></rect>'
+      + '<text x="'+(ox+35)+'" y="'+(h-14)+'" font-size="9" text-anchor="middle" fill="#3a2f28">'+escapeHtml(o)+'</text>'
+      + '</g>';
+  });
+  return '<svg viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg">'
+    + '<rect x="0" y="0" width="'+w+'" height="'+h+'" fill="'+scenario.location.bg+'"></rect>'
+    + '<rect x="0" y="'+(h-40)+'" width="'+w+'" height="40" fill="'+scenario.location.ground+'"></rect>'
+    + peopleSVG + objSVG
+    + '<text x="10" y="16" font-size="10" fill="#3a2f28" opacity=".7">'+escapeHtml(scenario.location.name)+'</text>'
+    + '</svg>';
+}
+function genTask2(){ return [genScenario(), genScenario()]; }
+
+function genTask3(){ return pickUnused(SITUATIONS, 'sit', 2); }
+
+function genTask4Options(){ return pickUnused(TOPICS, 'topic', 2); }
+function ensureSharedTopic(){
+  if(!session.sharedTopic){ session.sharedTopic = pickUnused(TOPICS, 'topic', 1)[0]; }
+  return session.sharedTopic;
+}
+
+/* ======================================================================
+   NAVEGACIÓN Y PANTALLAS
+   ====================================================================== */
+
+function goScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  const el = document.getElementById('screen-'+name);
+  if(el) el.classList.add('active');
+  document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active', b.dataset.nav===name));
+  cancelTimer();
+  window.speechSynthesis && window.speechSynthesis.cancel();
+  if(name==='home') renderHome();
+  if(name==='taskSelect') renderTaskSelect();
+  if(name==='history') renderHistory();
+  if(name==='stats') renderStats();
+  if(name==='vocab') renderVocab();
+  if(name==='mistakes') renderMistakes();
+  if(name==='voice') renderVoiceScreen();
+  window.scrollTo(0,0);
+}
+
+/* ======================================================================
+   PANTALLA DE CONFIGURACIÓN DE VOZ (ElevenLabs)
+   ====================================================================== */
+function renderVoiceScreen(){
+  const input = document.getElementById('elevenKeyInput');
+  if(input) input.value = state.elevenKey || '';
+  const statusEl = document.getElementById('elevenStatus');
+  const wrap = document.getElementById('elevenVoiceListWrap');
+  if(state.elevenKey){
+    statusEl.textContent = state.elevenVoiceName ? ('✅ ElevenLabs activo · Voz seleccionada: '+state.elevenVoiceName) : '🔑 Clave guardada. Pulse "Guardar y cargar voces" para elegir una voz.';
+    if(state.elevenVoiceId){ wrap.classList.remove('hidden'); }
+  } else {
+    statusEl.textContent = 'Usando la voz integrada del navegador (sin ElevenLabs configurado).';
+    wrap.classList.add('hidden');
+  }
+}
+async function saveElevenKeyAndLoadVoices(){
+  const input = document.getElementById('elevenKeyInput');
+  const key = (input ? input.value : '').trim();
+  const statusEl = document.getElementById('elevenStatus');
+  if(!key){ statusEl.textContent = 'Introduzca primero una API key de ElevenLabs.'; return; }
+  state.elevenKey = key;
+  Store.set('siele_elevenkey', key);
+  statusEl.textContent = '⏳ Cargando voces disponibles...';
+  try{
+    const resp = await fetch('https://api.elevenlabs.io/v1/voices', { headers:{'xi-api-key':key} });
+    if(!resp.ok){ throw new Error('Estado '+resp.status); }
+    const data = await resp.json();
+    const voices = data.voices || [];
+    const sel = document.getElementById('elevenVoiceSelect');
+    sel.innerHTML = voices.map(v=>{
+      const accent = v.labels && v.labels.accent ? ' — '+v.labels.accent : '';
+      const desc = v.labels && v.labels.description ? ' ('+v.labels.description+')' : '';
+      return '<option value="'+v.voice_id+'" data-name="'+escapeHtml(v.name)+'">'+escapeHtml(v.name)+accent+desc+'</option>';
+    }).join('');
+    document.getElementById('elevenVoiceListWrap').classList.remove('hidden');
+    if(voices.length){
+      if(!state.elevenVoiceId || !voices.some(v=>v.voice_id===state.elevenVoiceId)){
+        state.elevenVoiceId = voices[0].voice_id;
+        state.elevenVoiceName = voices[0].name;
+        Store.set('siele_elevenvoice_id', state.elevenVoiceId);
+        Store.set('siele_elevenvoice_name', state.elevenVoiceName);
+      }
+      sel.value = state.elevenVoiceId;
+      statusEl.textContent = '✅ '+voices.length+' voces cargadas. Voz seleccionada: '+state.elevenVoiceName;
+    } else {
+      statusEl.textContent = 'La cuenta no tiene voces disponibles.';
+    }
+  }catch(e){
+    statusEl.textContent = '❌ No se pudieron cargar las voces (clave incorrecta o sin conexión). Se seguirá usando la voz del navegador.';
+  }
+}
+function onElevenVoiceChange(sel){
+  const opt = sel.options[sel.selectedIndex];
+  state.elevenVoiceId = opt.value;
+  state.elevenVoiceName = opt.dataset.name || opt.textContent;
+  Store.set('siele_elevenvoice_id', state.elevenVoiceId);
+  Store.set('siele_elevenvoice_name', state.elevenVoiceName);
+  document.getElementById('elevenStatus').textContent = '✅ Voz seleccionada: '+state.elevenVoiceName;
+}
+function clearElevenKey(){
+  state.elevenKey=''; state.elevenVoiceId=''; state.elevenVoiceName='';
+  Store.set('siele_elevenkey',''); Store.set('siele_elevenvoice_id',''); Store.set('siele_elevenvoice_name','');
+  const input = document.getElementById('elevenKeyInput'); if(input) input.value='';
+  document.getElementById('elevenVoiceListWrap').classList.add('hidden');
+  document.getElementById('elevenStatus').textContent = 'Clave eliminada. Usando la voz integrada del navegador.';
+}
+function testElevenVoice(){ speak('Hola, esta es una prueba de la voz seleccionada para el simulador de SIELE.'); }
+
+function toggleTheme(){
+  state.theme = state.theme==='light' ? 'dark' : 'light';
+  Store.set('siele_theme', state.theme);
+  applyTheme();
+}
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme', state.theme);
+  document.getElementById('themeBtn').textContent = state.theme==='light' ? '🌙' : '☀️';
+}
+function toggleVoice(){
+  state.voice = !state.voice;
+  Store.set('siele_voice', state.voice);
+  document.getElementById('voiceBtn').textContent = state.voice ? '🔊' : '🔇';
+}
+
+const TASK_META = {
+  1:{name:'Tarea 1 · Preguntas personales', level:'a1', time:'≈2 min', desc:'Responde 4 preguntas personales que solo escucharás (no se muestran por escrito hasta pulsar Escuchar).'},
+  2:{name:'Tarea 2 · Descripción de una fotografía', level:'a2', time:'≈4 min', desc:'Elige una de dos imágenes generadas y descríbela siguiendo 5 aspectos guía.'},
+  3:{name:'Tarea 3 · Situación simulada', level:'b1', time:'≈2 min', desc:'Elige una situación cotidiana y responde cubriendo 3 puntos obligatorios.'},
+  4:{name:'Tarea 4 · Lectura + preguntas orales', level:'b2', time:'≈5 min', desc:'Lee un texto breve sobre un tema social y responde 3 preguntas orales.'},
+  5:{name:'Tarea 5 · Monólogo argumentativo', level:'c1', time:'≈7 min', desc:'Defiende una postura sobre el mismo tema de la tarea 4 en un monólogo argumentativo.'}
+};
+
+function renderHome(){
+  const total = state.history.length;
+  const avgScore = total ? Math.round(state.history.reduce((s,h)=>s+h.score10,0)/total*10)/10 : 0;
+  const cefrOrder = {A1:1,A2:2,B1:3,B2:4,C1:5};
+  const avgLevelIdx = total ? Math.round(state.history.reduce((s,h)=>s+cefrOrder[h.cefr],0)/total) : 0;
+  const avgLevel = avgLevelIdx ? Object.keys(cefrOrder).find(k=>cefrOrder[k]===avgLevelIdx) : '—';
+  document.getElementById('homeStats').innerHTML =
+    '<div class="stat-box"><div class="num">'+total+'</div><div class="lbl">Prácticas completadas</div></div>'
+   +'<div class="stat-box"><div class="num">'+avgScore+'/10</div><div class="lbl">Puntuación media</div></div>'
+   +'<div class="stat-box"><div class="num">'+avgLevel+'</div><div class="lbl">Nivel medio estimado</div></div>'
+   +'<div class="stat-box"><div class="num">'+state.vocab.length+'</div><div class="lbl">Palabras en tu cuaderno</div></div>';
+}
+
+function renderTaskSelect(){
+  let html = '';
+  for(let i=1;i<=5;i++){
+    const m = TASK_META[i];
+    html += '<div class="task-card">'
+      + '<span class="level-badge '+m.level+'">'+m.level.toUpperCase()+'</span>'
+      + '<h3>'+m.name+'</h3>'
+      + '<p>'+m.desc+'</p>'
+      + '<div class="exam-sub">Duración estimada: '+m.time+'</div>'
+      + '<button class="btn btn-solid" onclick="startSingleTask('+i+')">Practicar</button>'
+      + '</div>';
+  }
+  document.getElementById('taskGrid').innerHTML = html;
+}
+
+function startFullExam(){
+  session.examMode = 'full'; session.fullQueue=[1,2,3,4,5]; session.fullIndex=0; session.sharedTopic=null;
+  beginTask(session.fullQueue[0]);
+}
+function startRandomExam(){
+  session.examMode = 'random'; session.fullQueue=[]; session.fullIndex=0;
+  const id = 1+Math.floor(Math.random()*5);
+  beginTask(id);
+}
+function startSingleTask(id){
+  session.examMode = 'single'; session.fullQueue=[]; session.fullIndex=0;
+  beginTask(id);
+}
+function exitExam(){ cancelTimer(); window.speechSynthesis && window.speechSynthesis.cancel(); goScreen('home'); }
+
+function renderProgressSteps(){
+  const el = document.getElementById('progressSteps');
+  if(session.examMode!=='full'){ el.innerHTML=''; return; }
+  let html = '';
+  for(let i=1;i<=5;i++){
+    let cls = '';
+    if(i < session.fullIndex+1) cls='done';
+    else if(i === session.fullIndex+1) cls='current';
+    html += '<div class="progress-step '+cls+'">'+i+'</div>';
+  }
+  el.innerHTML = html;
+}
+
+function beginTask(id){
+  session.currentTaskId = id;
+  goScreen('exam');
+  document.getElementById('examTitle').textContent = TASK_META[id].name;
+  document.getElementById('examSub').textContent = 'Nivel '+TASK_META[id].level.toUpperCase()+' · '+TASK_META[id].desc;
+  renderProgressSteps();
+  if(id===1) Task1.start();
+  if(id===2) Task2.start();
+  if(id===3) Task3.start();
+  if(id===4) Task4.start();
+  if(id===5) Task5.start();
+}
+
+function nextAfterTask(){
+  if(session.examMode==='full'){
+    session.fullIndex++;
+    if(session.fullIndex < session.fullQueue.length){
+      beginTask(session.fullQueue[session.fullIndex]);
+    } else {
+      renderFullSummary(); goScreen('fullSummary');
+    }
+  } else {
+    goScreen('taskSelect');
+  }
+}
+
+/* ======================================================================
+   TAREA 1 — Preguntas personales
+   ====================================================================== */
+const Task1 = {
+  qs: [], idx: 0, answers: [], phase: 'listen', revealed:false, loadingAudio:false,
+  start(){
+    this.qs = genTask1(); this.idx = 0; this.answers = []; this.phase='listen'; this.revealed=false; this.loadingAudio=false;
+    this.render();
+  },
+  render(){
+    const q = this.qs[this.idx];
+    document.getElementById('timerWrap').classList.remove('hidden');
+    let html = '<div class="instruction-box">Conteste a cuatro preguntas de carácter personal. Pulse "Escuchar" para "oír" la pregunta y, después, "Grabar" para responder. Preguntas 1 y 2: 15 s. Preguntas 3 y 4: 30 s.</div>';
+    html += '<div class="card">';
+    html += '<div class="exam-sub">Pregunta '+(this.idx+1)+' de 4 · Nivel '+q.level+'</div>';
+    html += '<div class="qbubble"><div class="qmark">🎧</div><div><div class="qtext '+(this.revealed?'':'hidden-text')+'" id="q1text">'+escapeHtml(q.text)+'</div>'
+          + (this.revealed?'':'<div class="exam-sub">Pregunta oculta hasta pulsar Escuchar (simula el audio del examen real)</div>')+'</div></div>';
+    html += '<div class="control-row" style="margin-top:12px;">';
+    html += '<button class="btn btn-ghost" onclick="Task1.listen()" '+((this.revealed||this.loadingAudio)?'disabled':'')+'>'+(this.loadingAudio?'⏳ Generando audio...':'▶ Escuchar pregunta')+'</button>';
+    html += '<button class="btn btn-solid" id="t1recBtn" onclick="Task1.record()" '+(this.revealed?'':'disabled')+'>⏺ Grabar respuesta</button>';
+    html += '</div>';
+    html += '<div class="answer-box" style="margin-top:12px;"><textarea id="t1answer" placeholder="Su respuesta aparecerá aquí mientras \'graba\'..." disabled></textarea>'
+          + '<div class="answer-meta"><span>Escriba su respuesta como si la estuviera diciendo en voz alta.</span><span id="t1count">0 palabras</span></div></div>';
+    html += '<div class="control-row" style="margin-top:10px;"><button class="btn btn-ok" id="t1submitBtn" onclick="Task1.submit()" disabled>Enviar respuesta</button></div>';
+    html += '</div>';
+    document.getElementById('examBody').innerHTML = html;
+    document.getElementById('timerLabel').textContent = 'Esperando';
+    document.getElementById('timerText').textContent = '--:--';
+    document.getElementById('timerRing').style.setProperty('--pct',100);
+    const ta = document.getElementById('t1answer');
+    ta.addEventListener('input', ()=>{ document.getElementById('t1count').textContent = tokenize(ta.value).length+' palabras'; });
+  },
+  async listen(){
+    const q = this.qs[this.idx];
+    this.revealed = true;
+    this.loadingAudio = true;
+    this.render();
+    await speak(q.text);
+    this.loadingAudio = false;
+    this.render();
+  },
+  record(){
+    const q = this.qs[this.idx];
+    const ta = document.getElementById('t1answer');
+    ta.disabled = false; ta.focus();
+    document.getElementById('t1recBtn').disabled = true;
+    document.getElementById('t1submitBtn').disabled = false;
+    startTimer(q.time, 'Grabando respuesta '+(this.idx+1)+'/4', null, ()=>this.submit());
+  },
+  submit(){
+    cancelTimer();
+    const ta = document.getElementById('t1answer');
+    this.answers.push(ta ? ta.value : '');
+    if(this.idx < 3){ this.idx++; this.revealed=false; this.render(); }
+    else{ this.finish(); }
+  },
+  finish(){
+    const joined = this.answers.join(' / ');
+    const metrics = analyzeText(joined);
+    const sub = scoreMetrics(metrics, 40, null);
+    const total = sub.total;
+    const result = {
+      taskId:1, taskName:TASK_META[1].name, targetLevel:'A1-A2',
+      studentText: joined, metrics, sub, total, cefr: cefrFromTotal(total),
+      completion: this.qs.map((q,i)=>({label:'Pregunta '+(i+1)+' ('+q.level+'): '+q.text, ok:(this.answers[i]||'').trim().length>0})),
+      perQuestion: this.qs.map((q,i)=>({q:q.text, a:this.answers[i]||'', level:q.level})),
+      modelAnswer: 'No hay una única respuesta correcta: lo importante es responder con información real, de forma clara y con oraciones completas. Ejemplo de registro adecuado: "Me llamo Laura, tengo 27 años y soy de Valencia. Trabajo como diseñadora gráfica y vivo con mi pareja en el centro de la ciudad."'
+    };
+    finishTask(result);
+  }
+};
+
+/* ======================================================================
+   TAREA 2 — Descripción de fotografía
+   ====================================================================== */
+const Task2 = {
+  options:[], chosen:null, phase:'choose',
+  start(){
+    this.options = genTask2(); this.chosen=null; this.phase='choose';
+    this.renderChoose();
+  },
+  renderChoose(){
+    let html = '<div class="instruction-box">Elija en 30 segundos una de las siguientes fotografías (generadas) para describir lo que ve en ella.</div>';
+    html += '<div class="options-row">';
+    this.options.forEach((sc,i)=>{
+      html += '<div class="option-card"><h4>Opción '+(i+1)+'</h4><div class="scene-box">'+renderSceneSVG(sc)+'</div>'
+            + '<button class="btn btn-solid opt-btn" onclick="Task2.choose('+i+')">Elegir opción '+(i+1)+'</button></div>';
+    });
+    html += '</div>';
+    document.getElementById('examBody').innerHTML = html;
+    startTimer(30, 'Elegir fotografía', null, ()=>this.choose(0));
+  },
+  choose(i){
+    cancelTimer();
+    this.chosen = this.options[i];
+    this.renderPrepare();
+  },
+  renderPrepare(){
+    let html = '<div class="instruction-box">Tiene <b>2 minutos</b> para preparar la descripción. Fíjese en estos aspectos:</div>';
+    html += '<div class="scene-box" style="max-width:420px">'+renderSceneSVG(this.chosen)+'</div>';
+    html += '<ul class="points-list">'
+      + '<li><span class="num">1</span>¿Cuántas personas hay?</li>'
+      + '<li><span class="num">2</span>¿Qué relación cree que existe entre ellas?</li>'
+      + '<li><span class="num">3</span>Descríbalas: ¿cómo son?, ¿qué ropa llevan?</li>'
+      + '<li><span class="num">4</span>¿Dónde están?</li>'
+      + '<li><span class="num">5</span>¿Qué objetos hay, cómo son y dónde están?</li>'
+      + '</ul>';
+    html += '<div class="control-row"><button class="btn btn-solid" onclick="Task2.record()">⏺ Empezar a grabar ahora</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+    startTimer(120, 'Tiempo de preparación', null, ()=>this.record());
+  },
+  record(){
+    cancelTimer();
+    let html = '<div class="scene-box" style="max-width:380px">'+renderSceneSVG(this.chosen)+'</div>';
+    html += '<div class="answer-box" style="margin-top:12px;"><textarea id="t2answer" placeholder="Describa la fotografía..."></textarea>'
+          + '<div class="answer-meta"><span>Tiene entre 1 y 2 minutos.</span><span id="t2count">0 palabras</span></div></div>';
+    html += '<div class="control-row" style="margin-top:10px;"><button class="btn btn-ok" onclick="Task2.submit()">Enviar respuesta</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+    const ta = document.getElementById('t2answer'); ta.focus();
+    ta.addEventListener('input', ()=>{ document.getElementById('t2count').textContent = tokenize(ta.value).length+' palabras'; });
+    startTimer(120, 'Grabando respuesta', null, ()=>this.submit());
+  },
+  submit(){
+    cancelTimer();
+    const ta = document.getElementById('t2answer');
+    const text = ta ? ta.value : '';
+    const completion = checkCompletionTask2(text, this.chosen);
+    const okCount = completion.filter(c=>c.ok).length;
+    const metrics = analyzeText(text);
+    const sub = scoreMetrics(metrics, 70, okCount/completion.length);
+    const result = {
+      taskId:2, taskName:TASK_META[2].name, targetLevel:'A2',
+      studentText:text, metrics, sub, total:sub.total, cefr:cefrFromTotal(sub.total),
+      completion, modelAnswer: buildModelTask2(this.chosen)
+    };
+    finishTask(result);
+  }
+};
+
+/* ======================================================================
+   TAREA 3 — Situación simulada
+   ====================================================================== */
+const Task3 = {
+  options:[], chosen:null,
+  start(){
+    this.options = genTask3(); this.chosen=null;
+    this.renderChoose();
+  },
+  renderChoose(){
+    let html = '<div class="instruction-box">Elija en 30 segundos una de las siguientes situaciones y "grabe" su respuesta.</div>';
+    html += '<div class="options-row">';
+    this.options.forEach((s,i)=>{
+      html += '<div class="option-card"><h4>Situación '+(i+1)+': '+escapeHtml(s.title)+'</h4><p style="font-size:.85rem">'+escapeHtml(s.context)+'</p>'
+            + '<button class="btn btn-solid opt-btn" onclick="Task3.choose('+i+')">Elegir situación '+(i+1)+'</button></div>';
+    });
+    html += '</div>';
+    document.getElementById('examBody').innerHTML = html;
+    startTimer(30, 'Elegir situación', null, ()=>this.choose(0));
+  },
+  choose(i){
+    cancelTimer();
+    this.chosen = this.options[i];
+    this.renderInfo();
+  },
+  renderInfo(){
+    let html = '<div class="instruction-box"><b>'+escapeHtml(this.chosen.title)+'</b><br>'+escapeHtml(this.chosen.context)+' Usted debe:</div>';
+    html += '<ul class="points-list">';
+    this.chosen.points.forEach((p,i)=>{ html += '<li><span class="num">'+(i+1)+'</span>'+escapeHtml(p.text)+'</li>'; });
+    html += '</ul>';
+    html += '<div class="exam-sub">Tiene 20 segundos para pulsar Grabar. Si no lo hace, la grabación se iniciará automáticamente. Después, un minuto y medio para responder.</div>';
+    html += '<div class="control-row"><button class="btn btn-solid" onclick="Task3.record()">⏺ Grabar ahora</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+    startTimer(20, 'Antes de grabar', null, ()=>this.record());
+  },
+  record(){
+    cancelTimer();
+    let html = '<div class="instruction-box"><b>'+escapeHtml(this.chosen.title)+'</b></div>';
+    html += '<div class="answer-box"><textarea id="t3answer" placeholder="Escriba aquí su respuesta hablada..."></textarea>'
+          + '<div class="answer-meta"><span>Tiene un minuto y medio.</span><span id="t3count">0 palabras</span></div></div>';
+    html += '<div class="control-row" style="margin-top:10px;"><button class="btn btn-ok" onclick="Task3.submit()">Enviar respuesta</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+    const ta = document.getElementById('t3answer'); ta.focus();
+    ta.addEventListener('input', ()=>{ document.getElementById('t3count').textContent = tokenize(ta.value).length+' palabras'; });
+    startTimer(90, 'Grabando respuesta', null, ()=>this.submit());
+  },
+  submit(){
+    cancelTimer();
+    const ta = document.getElementById('t3answer');
+    const text = ta ? ta.value : '';
+    const completion = checkCompletionTask3(text, this.chosen);
+    const okCount = completion.filter(c=>c.ok).length;
+    const metrics = analyzeText(text);
+    const sub = scoreMetrics(metrics, 60, okCount/completion.length);
+    const result = {
+      taskId:3, taskName:TASK_META[3].name, targetLevel:'B1',
+      studentText:text, metrics, sub, total:sub.total, cefr:cefrFromTotal(sub.total),
+      completion, modelAnswer: buildModelTask3(this.chosen),
+      nativeRewrite: text.trim() ? nativify(text) : ''
+    };
+    finishTask(result);
+  }
+};
+
+/* ======================================================================
+   TAREA 4 — Lectura + preguntas orales
+   ====================================================================== */
+const Task4 = {
+  options:[], topic:null, qIdx:0, answers:[], revealed:false, loadingAudio:false,
+  start(){
+    this.options = genTask4Options(); this.topic=null; this.qIdx=0; this.answers=[]; this.revealed=false; this.loadingAudio=false;
+    this.renderChoose();
+  },
+  renderChoose(){
+    let html = '<div class="instruction-box">Elija en 30 segundos uno de los siguientes temas para hablar sobre él en las tareas 4 y 5.</div>';
+    html += '<div class="options-row">';
+    this.options.forEach((t,i)=>{
+      html += '<div class="option-card"><h4>Opción '+(i+1)+': '+escapeHtml(t.title)+'</h4><span class="level-badge b2">'+escapeHtml(t.category)+'</span>'
+            + '<button class="btn btn-solid opt-btn" onclick="Task4.choose('+i+')">Elegir opción '+(i+1)+'</button></div>';
+    });
+    html += '</div>';
+    document.getElementById('examBody').innerHTML = html;
+    startTimer(30, 'Elegir tema', null, ()=>this.choose(0));
+  },
+  choose(i){
+    cancelTimer();
+    this.topic = this.options[i];
+    session.sharedTopic = this.topic;
+    this.renderReading();
+  },
+  renderReading(){
+    let html = '<div class="instruction-box">Lea el siguiente texto. Después pulse "Continuar" para escuchar y responder tres preguntas.</div>';
+    html += '<div class="reading-text">'+escapeHtml(this.topic.text)+'</div>';
+    html += '<div class="control-row" style="margin-top:12px;"><button class="btn btn-solid" onclick="Task4.startQuestions()">Continuar →</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+    document.getElementById('timerLabel').textContent = 'Lectura libre';
+    document.getElementById('timerText').textContent = '--:--';
+    document.getElementById('timerRing').style.setProperty('--pct',100);
+  },
+  startQuestions(){ this.qIdx = 0; this.revealed=false; this.renderQuestion(); },
+  qFrames(i){
+    if(i===0) return this.topic.q1;
+    if(i===1) return '¿Qué opina usted sobre '+this.topic.title.toLowerCase()+'? Justifique su respuesta.';
+    return '¿Cree que la situación relacionada con '+this.topic.title.toLowerCase()+' cambiará en el futuro? ¿Qué solución propondría?';
+  },
+  renderQuestion(){
+    const qText = this.qFrames(this.qIdx);
+    const labels = ['Comprensión','Opinión personal','Reflexión / futuro'];
+    let html = '<div class="exam-sub">Pregunta '+(this.qIdx+1)+' de 3 · '+labels[this.qIdx]+'</div>';
+    html += '<div class="qbubble"><div class="qmark">🎧</div><div><div class="qtext '+(this.revealed?'':'hidden-text')+'">'+escapeHtml(qText)+'</div></div></div>';
+    html += '<div class="control-row" style="margin-top:12px;">';
+    html += '<button class="btn btn-ghost" onclick="Task4.listen()" '+((this.revealed||this.loadingAudio)?'disabled':'')+'>'+(this.loadingAudio?'⏳ Generando audio...':'▶ Escuchar pregunta')+'</button>';
+    html += '<button class="btn btn-solid" id="t4recBtn" onclick="Task4.record()" '+(this.revealed?'':'disabled')+'>⏺ Grabar respuesta</button>';
+    html += '</div>';
+    html += '<div class="answer-box" style="margin-top:12px;"><textarea id="t4answer" disabled placeholder="Su respuesta aparecerá aquí..."></textarea>'
+          + '<div class="answer-meta"><span></span><span id="t4count">0 palabras</span></div></div>';
+    html += '<div class="control-row" style="margin-top:10px;"><button class="btn btn-ok" id="t4submitBtn" onclick="Task4.submit()" disabled>Enviar respuesta</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+    document.getElementById('timerLabel').textContent = 'Esperando';
+    document.getElementById('timerText').textContent = '--:--';
+    document.getElementById('timerRing').style.setProperty('--pct',100);
+    const ta = document.getElementById('t4answer');
+    ta.addEventListener('input', ()=>{ document.getElementById('t4count').textContent = tokenize(ta.value).length+' palabras'; });
+  },
+  async listen(){
+    this.revealed=true; this.loadingAudio=true; this.renderQuestion();
+    await speak(this.qFrames(this.qIdx));
+    this.loadingAudio=false; this.renderQuestion();
+  },
+  record(){
+    const ta = document.getElementById('t4answer');
+    ta.disabled=false; ta.focus();
+    document.getElementById('t4recBtn').disabled=true;
+    document.getElementById('t4submitBtn').disabled=false;
+    startTimer(60, 'Grabando respuesta '+(this.qIdx+1)+'/3', null, ()=>this.submit());
+  },
+  submit(){
+    cancelTimer();
+    const ta = document.getElementById('t4answer');
+    this.answers.push(ta ? ta.value : '');
+    if(this.qIdx<2){ this.qIdx++; this.revealed=false; this.renderQuestion(); }
+    else{ this.finish(); }
+  },
+  finish(){
+    const joined = this.answers.join(' / ');
+    const metrics = analyzeText(joined);
+    const completion = checkCompletionTask4(this.answers, this.topic);
+    const okCount = completion.filter(c=>c.ok).length;
+    const sub = scoreMetrics(metrics, 120, okCount/completion.length);
+    const labels = ['Comprensión','Opinión personal','Reflexión / futuro'];
+    const result = {
+      taskId:4, taskName:TASK_META[4].name, targetLevel:'B2',
+      studentText: joined, metrics, sub, total:sub.total, cefr:cefrFromTotal(sub.total),
+      completion,
+      perQuestion: this.answers.map((a,i)=>({q:this.qFrames(i)+' ('+labels[i]+')', a})),
+      modelAnswer: [0,1,2].map(i=>'· '+labels[i]+': '+buildModelTask4Answer(i,this.topic)).join('\\n\\n')
+    };
+    finishTask(result);
+  }
+};
+
+/* ======================================================================
+   TAREA 5 — Monólogo argumentativo
+   ====================================================================== */
+const Task5 = {
+  topic:null, stance:null, startedAt:0,
+  start(){
+    this.topic = ensureSharedTopic();
+    this.renderChoose();
+  },
+  renderChoose(){
+    let html = '<div class="instruction-box">Sobre el tema <b>'+escapeHtml(this.topic.title)+'</b>, seleccione una de las dos posturas. Después tendrá 2 minutos para preparar una argumentación a favor o en contra.</div>';
+    html += '<div class="options-row">';
+    this.topic.stances.forEach((s,i)=>{
+      html += '<div class="option-card"><h4>Postura '+(i+1)+'</h4><p style="font-size:.9rem">'+escapeHtml(s)+'</p>'
+            + '<button class="btn btn-solid opt-btn" onclick="Task5.choose('+i+')">Elegir postura '+(i+1)+'</button></div>';
+    });
+    html += '</div>';
+    document.getElementById('examBody').innerHTML = html;
+    startTimer(30, 'Elegir postura', null, ()=>this.choose(0));
+  },
+  choose(i){
+    cancelTimer();
+    this.stance = this.topic.stances[i];
+    this.renderPrepare();
+  },
+  renderPrepare(){
+    let html = '<div class="instruction-box"><b>Su postura:</b> '+escapeHtml(this.stance)+'</div>';
+    html += '<div class="instruction-box">No olvide: dar su opinión; justificarla; dar un ejemplo; concluir con argumentos.</div>';
+    html += '<div class="control-row"><button class="btn btn-solid" onclick="Task5.record()">⏺ Empezar a grabar ahora</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+    startTimer(120, 'Tiempo de preparación', null, ()=>this.record());
+  },
+  record(){
+    cancelTimer();
+    this.startedAt = Date.now();
+    let html = '<div class="instruction-box"><b>Su postura:</b> '+escapeHtml(this.stance)+'</div>';
+    html += '<div class="answer-box"><textarea id="t5answer" placeholder="Escriba su monólogo argumentativo..."></textarea>'
+          + '<div class="answer-meta"><span>Tiene de 3 a 4 minutos.</span><span id="t5count">0 palabras</span></div></div>';
+    html += '<div class="control-row" style="margin-top:10px;"><button class="btn btn-ok" onclick="Task5.submit()">Enviar respuesta</button></div>';
+    document.getElementById('examBody').innerHTML = html;
+    const ta = document.getElementById('t5answer'); ta.focus();
+    ta.addEventListener('input', ()=>{ document.getElementById('t5count').textContent = tokenize(ta.value).length+' palabras'; });
+    startTimer(240, 'Grabando monólogo', null, ()=>this.submit());
+  },
+  submit(){
+    cancelTimer();
+    const ta = document.getElementById('t5answer');
+    const text = ta ? ta.value : '';
+    const elapsedMin = Math.max(0.3,(Date.now()-this.startedAt)/60000);
+    const metrics = analyzeText(text);
+    const wpm = Math.round(metrics.wordCount/elapsedMin);
+    const completion = checkCompletionTask5(text);
+    const okCount = completion.filter(c=>c.ok).length;
+    const sub = scoreMetrics(metrics, 150, okCount/completion.length);
+    const result = {
+      taskId:5, taskName:TASK_META[5].name, targetLevel:'C1',
+      studentText:text, metrics, sub, total:sub.total, cefr:cefrFromTotal(sub.total),
+      completion, wpm,
+      modelAnswer: buildModelTask5(this.topic, this.stance),
+      nativeRewrite: text.trim() ? nativify(text) : ''
+    };
+    finishTask(result);
+  }
+};
+
+/* ======================================================================
+   FINALIZAR TAREA / GUARDAR / CORRECCIÓN
+   ====================================================================== */
+
+function finishTask(result){
+  cancelTimer();
+  const entry = {
+    id: uid(), date: new Date().toISOString(), taskId: result.taskId, taskName: result.taskName,
+    score10: Math.min(10, Math.max(0, Math.round(result.total/10))), cefr: result.cefr,
+    wordCount: result.metrics.wordCount, sub: result.sub
+  };
+  state.history.push(entry);
+
+  result.metrics.errors.forEach(err=>{
+    state.mistakes.push({id: uid(), date: new Date().toISOString(), taskId: result.taskId, label: err.label, explanation: err.explanation, fixLabel: err.fixLabel});
+  });
+  persist();
+
+  renderCorrection(result);
+  goScreen('correction');
+}
+
+function renderCorrection(r){
+  const score10 = Math.min(10, Math.max(0, Math.round(r.total/10)));
+  let html = '<div class="card">';
+  html += '<div class="exam-sub">'+escapeHtml(r.taskName)+' · Nivel objetivo '+r.targetLevel+'</div><h2>Corrección automática</h2>';
+
+  html += '<div class="score-hero">'
+    + '<div class="score-circle"><div class="big">'+score10+'</div><div class="small">/ 10</div></div>'
+    + '<div><div class="cefr-pill">Nivel estimado: '+r.cefr+'</div>'
+    + '<div class="subscores">'
+    + '<div class="subscore">Cumplimiento <b>'+(r.sub.completionScore!=null? r.sub.completionScore+'/25' : '—')+'</b></div>'
+    + '<div class="subscore">Corrección <b>'+r.sub.errorScore+'/25</b></div>'
+    + '<div class="subscore">Alcance léxico <b>'+r.sub.richnessScore+'/25</b></div>'
+    + '<div class="subscore">Cohesión <b>'+r.sub.connectorScore+'/25</b></div>'
+    + '</div></div></div>';
+
+  if(r.perQuestion){
+    html += '<div class="correction-section"><h4>📝 Respuestas por pregunta</h4>';
+    r.perQuestion.forEach(pq=>{
+      html += '<div class="mistake-item"><div><b>'+escapeHtml(pq.q||(pq.level+': '+pq.q))+'</b></div><div class="why">'+(escapeHtml(pq.a)||'<i>Sin respuesta</i>')+'</div></div>';
+    });
+    html += '</div>';
+  } else {
+    html += '<div class="correction-section"><h4>📝 Su respuesta</h4><div class="mistake-item">'+(escapeHtml(r.studentText)||'<i>Sin respuesta</i>')+'</div></div>';
+  }
+
+  if(r.completion){
+    html += '<div class="correction-section"><h4>✅ Cumplimiento de la tarea</h4>';
+    r.completion.forEach(c=>{
+      html += '<div class="completion-row"><span class="dot '+(c.ok?'ok':'bad')+'"></span>'+escapeHtml(c.label)+'</div>';
+    });
+    html += '</div>';
+  }
+
+  html += '<div class="correction-section"><h4>❌ Errores gramaticales detectados</h4>';
+  if(r.metrics.errors.length===0){
+    html += '<div class="mistake-item">No se han detectado errores del listado de patrones comunes. ¡Buen trabajo! (Esto no garantiza que la respuesta sea 100% perfecta: es una comprobación automática limitada.)</div>';
+  } else {
+    r.metrics.errors.forEach(e=>{
+      html += '<div class="mistake-item"><div class="wrong">❌ '+escapeHtml(e.label)+'</div><div class="why">'+escapeHtml(e.explanation)+'</div><div class="right">✅ '+escapeHtml(e.fixLabel)+'</div></div>';
+    });
+  }
+  html += '</div>';
+
+  html += '<div class="correction-section"><h4>🔤 Vocabulario repetido y alternativas</h4>';
+  if(r.metrics.repeated.length===0){
+    html += '<div class="mistake-item">No hay repeticiones destacables de vocabulario.</div>';
+  } else {
+    r.metrics.repeated.forEach(([w,c])=>{
+      const syns = SYNONYMS[w];
+      html += '<div class="mistake-item"><b>"'+escapeHtml(w)+'"</b> se repite '+c+' veces.'
+        + (syns ? ' Alternativas: '+syns.map(s=>'<span class="chip">'+escapeHtml(s)+' <button data-w="'+escapeHtml(s)+'" onclick="addVocabFromCorrection(this.dataset.w)">➕</button></span>').join(' ') : '')
+        + '</div>';
+    });
+  }
+  html += '</div>';
+
+  const unusedConn = pickUnusedConnectors(r.metrics.advFound, 5);
+  html += '<div class="correction-section"><h4>🔗 Mejores conectores para tu próxima respuesta</h4><div class="chip-row">';
+  unusedConn.forEach(c=>{ html += '<span class="chip">'+escapeHtml(c)+' <button data-w="'+escapeHtml(c)+'" onclick="addVocabFromCorrection(this.dataset.w)">➕</button></span>'; });
+  html += '</div></div>';
+
+  const idioms = pickIdioms(5);
+  html += '<div class="correction-section"><h4>💬 Expresiones naturales para incorporar</h4><div class="chip-row">';
+  idioms.forEach(c=>{ html += '<span class="chip">'+escapeHtml(c)+' <button data-w="'+escapeHtml(c)+'" onclick="addVocabFromCorrection(this.dataset.w)">➕</button></span>'; });
+  html += '</div></div>';
+
+  if(r.metrics.pronunciationTips.length){
+    html += '<div class="correction-section"><h4>🗣️ Sugerencias de pronunciación</h4><ul class="suggestion-list">';
+    r.metrics.pronunciationTips.forEach(t=>{ html += '<li>'+escapeHtml(t.tip)+'</li>'; });
+    html += '</ul></div>';
+  }
+
+  if(r.studentText && r.studentText.trim()){
+    html += '<div class="correction-section"><h4>✏️ Respuesta corregida</h4><div class="model-answer">'+escapeHtml(applyAutoFixes(r.studentText))+'</div></div>';
+    html += '<div class="correction-section"><h4>🌟 Versión más natural (nivel B2/C1)</h4><div class="model-answer">'+escapeHtml(r.nativeRewrite || nativify(r.studentText))+'</div></div>';
+  }
+
+  html += '<div class="correction-section"><h4>🏆 Respuesta modelo</h4><div class="model-answer">'+escapeHtml(r.modelAnswer).replace(/\\n/g,'<br>')+'</div></div>';
+
+  html += '<div class="correction-section"><h4>💡 Consejos para la próxima tarea</h4><ul class="suggestion-list">';
+  buildSuggestions(r.metrics, r.sub, r.completion).forEach(s=>{ html += '<li>'+escapeHtml(s)+'</li>'; });
+  html += '</ul></div>';
+
+  html += '<div class="control-row" style="margin-top:20px;">';
+  if(session.examMode==='full'){
+    html += '<button class="btn btn-primary" onclick="nextAfterTask()">Siguiente tarea →</button>';
+  } else if(session.examMode==='random'){
+    html += '<button class="btn btn-primary" onclick="startRandomExam()">🎲 Otro examen aleatorio</button>';
+    html += '<button class="btn btn-ghost" onclick="goScreen(\'home\')">Volver al inicio</button>';
+  } else {
+    html += '<button class="btn btn-primary" onclick="goScreen(\'taskSelect\')">Elegir otra tarea</button>';
+    html += '<button class="btn btn-ghost" onclick="goScreen(\'home\')">Volver al inicio</button>';
+  }
+  html += '</div></div>';
+
+  document.getElementById('correctionBody').innerHTML = html;
+}
+
+function addVocabFromCorrection(word){
+  if(state.vocab.some(v=>v.word.toLowerCase()===word.toLowerCase())) return;
+  state.vocab.push({id:uid(), word:word, note:'', date:new Date().toISOString()});
+  persist();
+}
+
+/* ======================================================================
+   RESUMEN EXAMEN COMPLETO
+   ====================================================================== */
+function renderFullSummary(){
+  const last5 = state.history.slice(-5);
+  const cefrOrder = {A1:1,A2:2,B1:3,B2:4,C1:5};
+  const avgIdx = Math.round(last5.reduce((s,h)=>s+cefrOrder[h.cefr],0)/last5.length);
+  const avgLevel = Object.keys(cefrOrder).find(k=>cefrOrder[k]===avgIdx) || 'B1';
+  let html = '<div class="card"><h2>🎓 Resultado del examen completo</h2>';
+  html += '<div class="score-hero"><div class="score-circle"><div class="big">'+avgLevel+'</div><div class="small">nivel oral</div></div>'
+    + '<div><p>Estimación global basada en las 5 tareas realizadas en esta sesión.</p></div></div>';
+  html += '<table><tr><th>Tarea</th><th>Puntuación</th><th>Nivel estimado</th></tr>';
+  last5.forEach(h=>{ html += '<tr><td>'+escapeHtml(h.taskName)+'</td><td>'+h.score10+'/10</td><td>'+h.cefr+'</td></tr>'; });
+  html += '</table>';
+  html += '<div class="control-row" style="margin-top:16px;"><button class="btn btn-primary" onclick="goScreen(\'home\')">Volver al inicio</button><button class="btn btn-ghost" onclick="goScreen(\'history\')">Ver historial completo</button></div>';
+  html += '</div>';
+  document.getElementById('summaryBody').innerHTML = html;
+}
+
+/* ======================================================================
+   HISTORIAL
+   ====================================================================== */
+function renderHistory(){
+  const el = document.getElementById('historyBody');
+  if(state.history.length===0){ el.innerHTML = '<div class="empty-state">Aún no has completado ninguna práctica. ¡Empieza en Inicio!</div>'; return; }
+  const cefrOrder = {A1:1,A2:2,B1:3,B2:4,C1:5};
+  let html = '<h4 style="margin-top:0">Progresión de nivel (más recientes primero)</h4>';
+  state.history.slice().reverse().slice(0,15).forEach(h=>{
+    const pct = cefrOrder[h.cefr]*20;
+    html += '<div class="bar-row"><div style="width:120px;font-size:.78rem;color:var(--muted)">'+new Date(h.date).toLocaleDateString()+'</div>'
+      + '<div class="bar-track"><div class="bar-fill" style="width:'+pct+'%"></div></div>'
+      + '<div style="width:100px;font-size:.8rem;">'+escapeHtml(h.taskName.split('·')[0])+'</div>'
+      + '<div style="width:40px;font-weight:800;color:var(--primary)">'+h.cefr+'</div></div>';
+  });
+  html += '<h4>Detalle</h4><table><tr><th>Fecha</th><th>Tarea</th><th>Puntuación</th><th>Nivel</th><th>Palabras</th></tr>';
+  state.history.slice().reverse().forEach(h=>{
+    html += '<tr><td>'+new Date(h.date).toLocaleString()+'</td><td>'+escapeHtml(h.taskName)+'</td><td>'+h.score10+'/10</td><td>'+h.cefr+'</td><td>'+h.wordCount+'</td></tr>';
+  });
+  html += '</table>';
+  el.innerHTML = html;
+}
+
+/* ======================================================================
+   ESTADÍSTICAS Y PUNTOS DÉBILES
+   ====================================================================== */
+function renderStats(){
+  const el = document.getElementById('statsBody');
+  if(state.history.length===0){ el.innerHTML = '<div class="empty-state">Todavía no hay datos suficientes. Completa alguna tarea primero.</div>'; return; }
+  const n = state.history.length;
+  const avg = key => Math.round(state.history.reduce((s,h)=>s+(h.sub[key]||0),0)/n);
+  const catAvg = { 'Cumplimiento de la tarea': avg('completionScore'), 'Corrección gramatical': avg('errorScore'), 'Riqueza léxica': avg('richnessScore'), 'Cohesión / conectores': avg('connectorScore') };
+  const weakest = Object.entries(catAvg).sort((a,b)=>a[1]-b[1])[0];
+
+  const tally = {};
+  state.mistakes.forEach(m=>{ tally[m.label] = (tally[m.label]||0)+1; });
+  const topErrors = Object.entries(tally).sort((a,b)=>b[1]-a[1]).slice(0,5);
+
+  const totalWords = state.history.reduce((s,h)=>s+h.wordCount,0);
+  const avgScore = Math.round(state.history.reduce((s,h)=>s+h.score10,0)/n*10)/10;
+
+  let html = '<div class="stat-grid">'
+    + '<div class="stat-box"><div class="num">'+n+'</div><div class="lbl">Prácticas totales</div></div>'
+    + '<div class="stat-box"><div class="num">'+avgScore+'</div><div class="lbl">Puntuación media /10</div></div>'
+    + '<div class="stat-box"><div class="num">'+totalWords+'</div><div class="lbl">Palabras escritas</div></div>'
+    + '<div class="stat-box"><div class="num">'+state.mistakes.length+'</div><div class="lbl">Errores registrados</div></div>'
+    + '</div>';
+
+  html += '<h4>Media por categoría (sobre 25)</h4>';
+  Object.entries(catAvg).forEach(([label,val])=>{
+    html += '<div class="bar-row"><div style="width:190px;font-size:.85rem">'+label+'</div><div class="bar-track"><div class="bar-fill" style="width:'+Math.round(val/25*100)+'%"></div></div><div style="width:40px;text-align:right;font-weight:800">'+val+'</div></div>';
+  });
+
+  html += '<div class="disclaimer" style="margin-top:14px;">🔎 <b>Punto débil principal:</b> '+weakest[0]+' (media '+weakest[1]+'/25). Dedica tu próxima práctica a mejorar especialmente este aspecto.</div>';
+
+  if(topErrors.length){
+    html += '<h4 style="margin-top:18px;">Errores más frecuentes</h4>';
+    topErrors.forEach(([label,c])=>{
+      html += '<div class="completion-row"><span class="dot bad"></span>'+escapeHtml(label)+' — <b>'+c+'</b> veces</div>';
+    });
+  }
+
+  el.innerHTML = html;
+}
+
+/* ======================================================================
+   CUADERNO DE VOCABULARIO
+   ====================================================================== */
+function renderVocab(){
+  const el = document.getElementById('vocabBody');
+  if(state.vocab.length===0){ el.innerHTML = '<div class="empty-state">Tu cuaderno está vacío. Añade palabras aquí o desde el panel de corrección.</div>'; return; }
+  let html = '';
+  state.vocab.slice().reverse().forEach(v=>{
+    html += '<div class="vocab-item"><div><div class="word">'+escapeHtml(v.word)+'</div>'+(v.note?'<div class="why" style="color:var(--muted)">'+escapeHtml(v.note)+'</div>':'')+'</div><button class="tiny-btn" onclick="removeVocab(\''+v.id+'\')">Eliminar</button></div>';
+  });
+  el.innerHTML = html;
+}
+function addManualVocab(){
+  const w = document.getElementById('vocabWordInput').value.trim();
+  const n = document.getElementById('vocabNoteInput').value.trim();
+  if(!w) return;
+  state.vocab.push({id:uid(), word:w, note:n, date:new Date().toISOString()});
+  persist();
+  document.getElementById('vocabWordInput').value=''; document.getElementById('vocabNoteInput').value='';
+  renderVocab();
+}
+function removeVocab(id){ state.vocab = state.vocab.filter(v=>v.id!==id); persist(); renderVocab(); }
+
+/* ======================================================================
+   REGISTRO DE ERRORES
+   ====================================================================== */
+let mistakeFilter = 'all';
+function renderMistakes(){
+  const filters = document.getElementById('mistakeFilters');
+  const taskIds = ['all',1,2,3,4,5];
+  filters.innerHTML = taskIds.map(t=>'<button class="'+(mistakeFilter===t?'active':'')+'" onclick="setMistakeFilter(\''+t+'\')">'+(t==='all'?'Todas las tareas':'Tarea '+t)+'</button>').join('');
+  const el = document.getElementById('mistakesBody');
+  let list = state.mistakes.slice().reverse();
+  if(mistakeFilter!=='all'){ list = list.filter(m=>String(m.taskId)===String(mistakeFilter)); }
+  if(list.length===0){ el.innerHTML = '<div class="empty-state">No hay errores registrados todavía en este filtro.</div>'; return; }
+  let html = '';
+  list.forEach(m=>{
+    html += '<div class="mistake-log-item"><div><div><b>'+escapeHtml(m.label)+'</b> · Tarea '+m.taskId+' · '+new Date(m.date).toLocaleDateString()+'</div>'
+      + '<div class="why">'+escapeHtml(m.explanation)+'</div><div class="right">✅ '+escapeHtml(m.fixLabel)+'</div></div>'
+      + '<button class="tiny-btn" onclick="removeMistake(\''+m.id+'\')">Eliminar</button></div>';
+  });
+  el.innerHTML = html;
+}
+function setMistakeFilter(t){ mistakeFilter = t==='all'?'all':Number(t); renderMistakes(); }
+function removeMistake(id){ state.mistakes = state.mistakes.filter(m=>m.id!==id); persist(); renderMistakes(); }
+
+/* ======================================================================
+   INICIALIZACIÓN
+   ====================================================================== */
+function init(){
+  applyTheme();
+  document.getElementById('voiceBtn').textContent = state.voice ? '🔊' : '🔇';
+  goScreen('home');
+}
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
